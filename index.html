@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+
+  <!-- PWA Core -->
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="AstroABID"/>
+  <meta name="application-name" content="AstroABID"/>
+  <meta name="theme-color" content="#00ffcc"/>
+  <meta name="msapplication-TileColor" content="#000005"/>
+  <meta name="msapplication-navbutton-color" content="#00ffcc"/>
+
+  <!-- SEO / Share -->
+  <meta name="description" content="Interactive 3D Universe Explorer — Solar System, Galaxies, Astro Player & More. Created by ABID."/>
+  <meta name="keywords" content="astronomy, solar system, 3D, space, planets, interactive, universe"/>
+  <meta name="author" content="ABID"/>
+  <meta property="og:title" content="Astronomy with ABID"/>
+  <meta property="og:description" content="Interactive 3D Universe Explorer — Fly, Land & Explore All Planets"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:image" content="icon-512.svg"/>
+
+  <title>Astronomy with ABID</title>
+
+  <!-- Favicon — all devices -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <link rel="shortcut icon" href="favicon.svg"/>
+  <link rel="apple-touch-icon" href="icon-192.svg"/>
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.svg"/>
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.svg"/>
+  <link rel="mask-icon" href="favicon.svg" color="#00ffcc"/>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json"/>
+
+  <!-- Preconnect for faster font loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <!-- Non-render-blocking font load -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'"/>
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap"/></noscript>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Loading bar — visible instantly, hides when scripts are ready -->
+  <div id="load-bar-wrap">
+    <div id="load-bar"></div>
+    <div id="load-label">INITIALIZING UNIVERSE...</div>
+  </div>
+
+  <!-- SPLASH -->
+  <div id="splash">
+    <canvas id="splash-stars"></canvas>
+    <div id="splash-inner">
+
+      <!-- LEFT: Branding -->
+      <div id="splash-left">
+        <div id="splash-logo">✦</div>
+        <div id="splash-with">W I T H</div>
+        <div id="splash-astro">ASTRONOMY</div>
+        <div id="splash-title">ABID</div>
+        <div id="splash-divider"></div>
+        <div id="splash-sub">INTERACTIVE UNIVERSE EXPLORER</div>
+        <div id="splash-credit">CREATED BY <span>ABID</span></div>
+
+        <!-- ── INSTALL BUTTON ── -->
+        <button id="pwa-install-btn" style="display:none">
+          <span id="pwa-install-icon">⬇</span>
+          <span id="pwa-install-text">INSTALL APP</span>
+        </button>
+        <!-- iOS manual hint (shown only on iOS Safari) -->
+        <div id="pwa-ios-hint" style="display:none">
+          <span>📲</span> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>
+        </div>
+
+        <div id="splash-hint">DRAG · SCROLL · CLICK TO EXPLORE</div>
+      </div>
+
+      <!-- RIGHT: Mission select -->
+      <div id="splash-right">
+        <div id="splash-hint-top">✦ SELECT YOUR DESTINATION</div>
+        <div id="mission-grid">
+          <button class="mission-btn" data-mode="solar">
+            <span class="mb-icon">☀️</span>
+            <div class="mb-text"><span class="mb-title">SOLAR SYSTEM</span><span class="mb-sub">8 Planets · Moons · Asteroids</span></div>
+          </button>
+          <button class="mission-btn" data-mode="milkyway">
+            <span class="mb-icon">🌌</span>
+            <div class="mb-text"><span class="mb-title">MILKY WAY</span><span class="mb-sub">150,000+ Stars · Spiral Arms</span></div>
+          </button>
+          <button class="mission-btn" data-mode="galaxies">
+            <span class="mb-icon">🔭</span>
+            <div class="mb-text"><span class="mb-title">OTHER GALAXIES</span><span class="mb-sub">Andromeda · Triangulum · More</span></div>
+          </button>
+          <button class="mission-btn" data-mode="moons">
+            <span class="mb-icon">🌕</span>
+            <div class="mb-text"><span class="mb-title">MOONS</span><span class="mb-sub">Luna · Titan · Europa · More</span></div>
+          </button>
+          <button class="mission-btn" data-mode="stars">
+            <span class="mb-icon">⭐</span>
+            <div class="mb-text"><span class="mb-title">NOTABLE STARS</span><span class="mb-sub">Giants · Dwarfs · Supernovae</span></div>
+          </button>
+          <button class="mission-btn" data-mode="alien">
+            <span class="mb-icon">🛸</span>
+            <div class="mb-text"><span class="mb-title">ALIEN SHIPS</span><span class="mb-sub">Sci-Fi Fleet · Deep Space</span></div>
+          </button>
+          <button class="mission-btn mission-btn-earth" data-mode="earth">
+            <span class="mb-icon">🌍</span>
+            <div class="mb-text"><span class="mb-title">EARTH 3D</span><span class="mb-sub">Surface · Mantle · Core · Oceans</span></div>
+          </button>
+          <button class="mission-btn mission-btn-astro" data-mode="astroplayer">
+            <span class="mb-icon">🚀</span>
+            <div class="mb-text"><span class="mb-title">ASTRO PLAYER</span><span class="mb-sub">Fly · Land · Explore All Planets</span></div>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="hud-left">
+      <div id="hud-title">✦ ASTRONOMY WITH ABID</div>
+      <div id="hud-sub">DRAG · SCROLL · CLICK TO EXPLORE</div>
+      <div id="hud-view">◈ SELECT A MODE</div>
+    </div>
+    <div id="hud-right">
+      <div id="hud-keys">
+        <span>SPACE=PAUSE</span><span>R=RESET</span><span>L=LABELS</span><span>ESC=MENU</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div id="controls">
+    <div class="ctrl-label">⚙ ORBIT SPEED</div>
+    <input type="range" id="speed-slider" min="0" max="5" step="0.1" value="1"/>
+    <div class="ctrl-row">
+      <button class="ctrl-btn" id="btn-pause">⏸ PAUSE</button>
+      <button class="ctrl-btn" id="btn-reset-cam">⌖ RESET</button>
+    </div>
+    <div class="ctrl-label" style="margin-top:10px">◈ LABELS</div>
+    <div class="ctrl-row">
+      <button class="ctrl-btn active" id="btn-labels">◉ ON</button>
+    </div>
+    <div class="ctrl-row" style="margin-top:8px">
+      <button class="ctrl-btn" id="btn-menu" style="color:#ffcc44;border-color:#ffcc4433;">⬡ MENU</button>
+    </div>
+  </div>
+
+  <!-- 3D COMPASS -->
+  <div id="compass-wrap">
+    <div id="compass-title">NAVIGATION</div>
+    <canvas id="compass-canvas"></canvas>
+    <div id="compass-dirs">
+      <span id="cd-n">N</span><span id="cd-e">E</span>
+      <span id="cd-s">S</span><span id="cd-w">W</span>
+    </div>
+    <div id="compass-angle">000°</div>
+  </div>
+
+  <!-- DIRECTIONAL PAD -->
+  <div id="dpad">
+    <div id="dpad-row">
+      <button class="dpad-btn dpad-nav"  id="dpad-left"     title="Rotate Left">◀</button>
+      <button class="dpad-btn dpad-tilt" id="dpad-tiltup"   title="Tilt Up">▲</button>
+      <button class="dpad-btn dpad-tilt" id="dpad-tiltdown" title="Tilt Down">▼</button>
+      <button class="dpad-btn dpad-nav"  id="dpad-right"    title="Rotate Right">▶</button>
+      <div class="dpad-sep"></div>
+      <button class="dpad-btn dpad-zoom" id="dpad-zoomin"   title="Zoom In">＋</button>
+      <button class="dpad-btn dpad-zoom" id="dpad-zoomout"  title="Zoom Out">－</button>
+      <div class="dpad-sep"></div>
+      <button class="dpad-btn dpad-reset" id="dpad-center"  title="Reset View">⌖</button>
+    </div>
+  </div>
+
+  <!-- ASTRO PLAYER HUD OVERLAY -->
+  <div id="ap-hud" class="hidden">
+    <canvas id="ap-visor"></canvas>
+    <div id="ap-topbar">
+      <div id="ap-pilot">◈ PILOT: <span>ABID</span></div>
+      <div id="ap-mode-label">ORBITAL VIEW</div>
+      <div id="ap-coords">POS: <span id="ap-pos">0, 0, 0</span></div>
+    </div>
+    <div id="ap-vitals">
+      <div class="ap-vital-row">
+        <span class="ap-vl">⚡ FUEL</span>
+        <div class="ap-bar"><div class="ap-bar-fill" id="ap-fuel-bar" style="width:100%;background:#00ffcc"></div></div>
+        <span class="ap-vv" id="ap-fuel-val">100%</span>
+      </div>
+      <div class="ap-vital-row">
+        <span class="ap-vl">💨 O₂</span>
+        <div class="ap-bar"><div class="ap-bar-fill" id="ap-o2-bar" style="width:100%;background:#44aaff"></div></div>
+        <span class="ap-vv" id="ap-o2-val">100%</span>
+      </div>
+      <div class="ap-vital-row">
+        <span class="ap-vl">🛡 SHIELD</span>
+        <div class="ap-bar"><div class="ap-bar-fill" id="ap-shield-bar" style="width:100%;background:#ff44aa"></div></div>
+        <span class="ap-vv" id="ap-shield-val">100%</span>
+      </div>
+      <div class="ap-vital-row">
+        <span class="ap-vl">🌡 TEMP</span>
+        <div class="ap-bar"><div class="ap-bar-fill" id="ap-temp-bar" style="width:30%;background:#ffaa00"></div></div>
+        <span class="ap-vv" id="ap-temp-val">22°C</span>
+      </div>
+    </div>
+    <div id="ap-target">
+      <div id="ap-target-title">◈ TARGET LOCK</div>
+      <div id="ap-target-icon">🌌</div>
+      <div id="ap-target-name">SELECT A PLANET</div>
+      <div id="ap-target-type">CLICK ANY PLANET TO FLY</div>
+      <div id="ap-target-dist">DIST: — AU</div>
+      <div id="ap-target-stats"></div>
+    </div>
+    <div id="ap-planet-bar">
+      <div id="ap-planet-bar-label">✦ DESTINATIONS</div>
+      <div id="ap-planet-btns"></div>
+    </div>
+    <div id="ap-reticle">
+      <div class="ap-ret-ring" id="ap-ret-outer"></div>
+      <div class="ap-ret-ring" id="ap-ret-inner"></div>
+      <div id="ap-ret-cross-h"></div>
+      <div id="ap-ret-cross-v"></div>
+      <div id="ap-ret-label">SCANNING</div>
+    </div>
+    <div id="ap-status">READY FOR LAUNCH</div>
+    <div id="ap-surface" class="hidden">
+      <div id="ap-surface-sky"></div>
+      <div id="ap-surface-ground"></div>
+      <div id="ap-surface-horizon"></div>
+      <div id="ap-surface-info">
+        <div id="ap-surface-planet-name"></div>
+        <div id="ap-surface-data"></div>
+      </div>
+      <button id="ap-surface-launch">🚀 LAUNCH BACK TO ORBIT</button>
+    </div>
+    <button id="ap-exit">✕ EXIT</button>
+  </div>
+
+  <!-- TOOLTIP -->
+  <div id="tooltip"></div>
+
+  <!-- DIALOG -->
+  <div id="overlay" class="hidden"></div>
+  <div id="dialog" class="hidden">
+    <div id="dialog-scanline"></div>
+    <div id="dialog-header">
+      <div id="dialog-header-left">
+        <span id="dialog-icon"></span>
+        <div>
+          <div id="dialog-name"></div>
+          <div id="dialog-type"></div>
+        </div>
+      </div>
+      <button id="dialog-close">✕</button>
+    </div>
+    <div id="dialog-body">
+      <div id="dialog-stats"></div>
+      <div id="dialog-desc"></div>
+    </div>
+    <div id="dialog-footer">
+      <div class="scan-bar"><div class="scan-fill"></div></div>
+      <span id="scan-label">SCANNING...</span>
+    </div>
+  </div>
+
+  <!-- Three.js loads async — main.js deferred until Three.js ready -->
+  <script>
+  (function(){
+    var bar = document.getElementById('load-bar');
+    var wrap = document.getElementById('load-bar-wrap');
+    var label = document.getElementById('load-label');
+    var prog = 0;
+    // Animate bar while loading
+    var iv = setInterval(function(){
+      prog = Math.min(prog + (Math.random() * 8), 85);
+      if(bar) bar.style.width = prog + '%';
+    }, 120);
+    function finish(){
+      clearInterval(iv);
+      if(bar) bar.style.width = '100%';
+      if(label) label.textContent = 'READY';
+      setTimeout(function(){ if(wrap) wrap.style.opacity='0'; setTimeout(function(){ if(wrap) wrap.style.display='none'; },400); },300);
+    }
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.crossOrigin='anonymous';
+    s.onload=function(){
+      if(label) label.textContent = 'LOADING ENGINE...';
+      if(bar) bar.style.width = '60%';
+      var m=document.createElement('script'); m.src='main.js'; m.defer=true;
+      m.onload=function(){
+        if(label) label.textContent = 'LOADING ASTRO PLAYER...';
+        if(bar) bar.style.width = '85%';
+        var a=document.createElement('script'); a.src='astroplayer.js'; a.defer=true;
+        a.onload=finish;
+        document.head.appendChild(a);
+      };
+      document.head.appendChild(m);
+    };
+    s.onerror=function(){ if(label) label.textContent='LOAD ERROR — CHECK CONNECTION'; };
+    document.head.appendChild(s);
+  })();
+  </script>
+
+  <script>
+  // ── SERVICE WORKER REGISTRATION ──────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(r => console.log('[SW] Registered:', r.scope))
+        .catch(e => console.warn('[SW] Failed:', e));
+    });
+  }
+
+  // ── PWA INSTALL PROMPT ────────────────────────────────────────────────────────
+  let _deferredPrompt = null;
+  const installBtn  = document.getElementById('pwa-install-btn');
+  const installIcon = document.getElementById('pwa-install-icon');
+  const installText = document.getElementById('pwa-install-text');
+  const iosHint     = document.getElementById('pwa-ios-hint');
+
+  // Detect iOS Safari (no beforeinstallprompt — needs manual hint)
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  const isInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches
+                          || window.navigator.standalone === true;
+
+  if (isIOS && !isInStandaloneMode) {
+    iosHint.style.display = 'flex';
+  }
+
+  // Chrome / Edge / Android — capture the install prompt
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    _deferredPrompt = e;
+    installBtn.style.display = 'flex';
+    // Pulse the button to draw attention
+    installBtn.classList.add('pwa-pulse');
+  });
+
+  // Already installed
+  window.addEventListener('appinstalled', () => {
+    installBtn.style.display = 'none';
+    iosHint.style.display    = 'none';
+    _deferredPrompt = null;
+    console.log('[PWA] App installed successfully');
+  });
+
+  // Button click — trigger native install dialog
+  installBtn.addEventListener('click', async () => {
+    if (!_deferredPrompt) return;
+    installBtn.classList.remove('pwa-pulse');
+    installIcon.textContent = '⏳';
+    installText.textContent = 'INSTALLING...';
+    _deferredPrompt.prompt();
+    const { outcome } = await _deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      installIcon.textContent = '✓';
+      installText.textContent = 'INSTALLED!';
+      setTimeout(() => { installBtn.style.display = 'none'; }, 2000);
+    } else {
+      installIcon.textContent = '⬇';
+      installText.textContent = 'INSTALL APP';
+      installBtn.classList.add('pwa-pulse');
+    }
+    _deferredPrompt = null;
+  });
+  </script>
+</body>
+</html>

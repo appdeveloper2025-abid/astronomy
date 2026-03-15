@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>Astro Player</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--c:#00ffcc;--c2:#00aaff;--c3:#ff44aa;--bg:#000005}
+body{background:var(--bg);overflow:hidden;font-family:'Share Tech Mono',monospace;color:var(--c);user-select:none}
+#ap-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+#ap-visor{position:fixed;inset:0;width:100%;height:100%;z-index:51;pointer-events:none}
+#ap-loading{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#001830 0%,#000a18 50%,#000005 100%)}
+#ap-loading-title{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;letter-spacing:.3em;color:#fff;text-shadow:0 0 30px var(--c);margin-bottom:8px}
+#ap-loading-sub{font-size:.72rem;letter-spacing:.22em;color:var(--c);opacity:.6;margin-bottom:32px}
+#ap-load-bar-wrap{width:280px;height:3px;background:#00ffcc14;border-radius:2px;overflow:hidden}
+#ap-load-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--c),var(--c2),var(--c3));box-shadow:0 0 10px var(--c);transition:width .2s ease-out;border-radius:2px}
+#ap-load-label{font-size:.58rem;letter-spacing:.2em;color:var(--c);opacity:.4;margin-top:10px}
+#ap-topbar{position:fixed;top:0;left:0;right:0;z-index:65;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:linear-gradient(to bottom,rgba(0,0,0,.8),transparent);border-bottom:1px solid #00ffcc18;pointer-events:none}
+#ap-pilot{font-size:.72rem;letter-spacing:.18em;color:var(--c)}
+#ap-pilot span{color:#fff;text-shadow:0 0 8px var(--c)}
+#ap-mode-label{font-family:'Orbitron',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.22em;color:#fff;text-shadow:0 0 10px var(--c);animation:hudPulse 3s ease-in-out infinite}
+#ap-coords{font-size:.62rem;letter-spacing:.1em;color:#00ffcc88}
+@keyframes hudPulse{0%,100%{opacity:1}50%{opacity:.6}}
+#ap-vitals{position:fixed;top:60px;left:16px;z-index:65;width:200px;background:linear-gradient(145deg,rgba(2,13,26,.9),rgba(1,10,18,.9));border:1px solid #00ffcc1a;border-left:2px solid #00ffcc44;padding:12px 14px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);pointer-events:none}
+.ap-vital-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.ap-vital-row:last-child{margin-bottom:0}
+.ap-vl{font-size:.58rem;letter-spacing:.1em;color:#00ffcc88;width:52px;flex-shrink:0}
+.ap-bar{flex:1;height:5px;background:#00ffcc0f;border:1px solid #00ffcc22;border-radius:2px;overflow:hidden}
+.ap-bar-fill{height:100%;border-radius:2px;transition:width .4s,background .4s}
+.ap-vv{font-size:.58rem;color:#fff;width:36px;text-align:right;flex-shrink:0}
+#ap-target{position:fixed;top:60px;right:16px;z-index:65;width:210px;background:linear-gradient(145deg,rgba(2,13,26,.9),rgba(1,10,18,.9));border:1px solid #ff44aa1a;border-right:2px solid #ff44aa44;padding:14px;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px);pointer-events:none}
+#ap-target-title{font-size:.58rem;letter-spacing:.2em;color:#ff44aa88;margin-bottom:8px}
+#ap-target-icon{font-size:2.2rem;line-height:1;margin-bottom:6px;filter:drop-shadow(0 0 8px #ff44aa)}
+#ap-target-name{font-family:'Orbitron',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.1em;color:#fff;text-shadow:0 0 8px #ff44aa;margin-bottom:3px}
+#ap-target-type{font-size:.58rem;letter-spacing:.1em;color:#ff44aa88;margin-bottom:6px}
+#ap-target-dist{font-size:.62rem;letter-spacing:.1em;color:#ffaa44;margin-bottom:8px}
+#ap-target-stats{font-size:.58rem;color:#aaa;line-height:1.7}
+#ap-status{position:fixed;bottom:160px;left:50%;transform:translateX(-50%);z-index:65;pointer-events:none;font-size:.72rem;letter-spacing:.2em;color:var(--c);text-shadow:0 0 10px var(--c);background:rgba(0,0,0,.55);padding:5px 18px;border:1px solid #00ffcc22;animation:hudPulse 2s ease-in-out infinite;white-space:nowrap}
+#ap-planet-bar{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:65;background:linear-gradient(145deg,rgba(2,13,26,.92),rgba(1,10,18,.92));border:1px solid #00ffcc22;padding:8px 14px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto}
+#ap-planet-bar-label{font-size:.58rem;letter-spacing:.2em;color:#00ffcc66}
+#ap-planet-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:640px}
+.ap-pbt{font-family:'Share Tech Mono',monospace;font-size:.6rem;letter-spacing:.08em;padding:5px 10px;background:transparent;border:1px solid #00ffcc22;color:var(--c);cursor:pointer;transition:all .18s;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.ap-pbt:hover{background:#00ffcc18;border-color:#00ffcc66;box-shadow:0 0 10px #00ffcc33;color:#fff}
+#ap-reticle{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:52;pointer-events:none;width:120px;height:120px}
+.ap-ret-ring{position:absolute;border-radius:50%;border:1px solid #00ffcc44;top:50%;left:50%;transform:translate(-50%,-50%)}
+#ap-ret-outer{width:110px;height:110px;animation:apRetSpin 8s linear infinite;border-color:#00ffcc33;border-top-color:var(--c)}
+#ap-ret-inner{width:60px;height:60px;animation:apRetSpin 3s linear infinite reverse;border-color:#ff44aa22;border-top-color:#ff44aa88}
+@keyframes apRetSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#ap-ret-cross-h{position:absolute;top:50%;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#00ffcc44,transparent);transform:translateY(-50%)}
+#ap-ret-cross-v{position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,#00ffcc44,transparent);transform:translateX(-50%)}
+#ap-ret-label{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.5rem;letter-spacing:.18em;color:#00ffcc66;white-space:nowrap}
+#ap-exit{position:fixed;top:10px;right:16px;z-index:90;font-family:'Share Tech Mono',monospace;font-size:.65rem;letter-spacing:.12em;padding:6px 14px;background:rgba(0,0,0,.65);border:1px solid #ff44aa44;color:#ff44aa;cursor:pointer;transition:all .2s;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+#ap-exit:hover{background:#ff44aa18;box-shadow:0 0 10px #ff44aa44}
+#ap-back-btn{position:fixed;top:14px;left:16px;z-index:90;font-family:'Orbitron',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.16em;padding:7px 16px;background:rgba(0,0,0,.7);border:1px solid #00ffcc33;color:var(--c);cursor:pointer;transition:all .2s;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+#ap-back-btn:hover{background:#00ffcc14;box-shadow:0 0 12px #00ffcc44}
+#ap-cockpit-btn{position:fixed;top:52px;right:16px;z-index:66;font-family:'Orbitron',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.14em;padding:7px 16px;background:rgba(0,0,0,.7);border:1px solid #00ffcc55;color:var(--c);cursor:pointer;transition:all .2s;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);display:none}
+#ap-cockpit-btn:hover{background:#00ffcc14;box-shadow:0 0 12px #00ffcc44}
+#ap-score-panel{position:fixed;top:50%;left:16px;transform:translateY(-50%);z-index:67;width:130px;display:none;background:linear-gradient(145deg,rgba(10,6,0,.94),rgba(5,3,0,.97));border:1px solid #ffcc0022;border-left:2px solid #ffcc0055;padding:12px 12px 10px;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%);pointer-events:none;text-align:center}
+.ap-score-title{font-family:'Orbitron',sans-serif;font-size:.52rem;letter-spacing:.18em;color:#ffcc0077;margin-bottom:6px;border-bottom:1px solid #ffcc0018;padding-bottom:5px}
+.ap-score-num{font-family:'Orbitron',sans-serif;font-size:1.5rem;font-weight:900;color:#ffcc00;text-shadow:0 0 16px #ffcc00;letter-spacing:.04em;line-height:1.1;margin-bottom:6px}
+.ap-score-row{display:flex;justify-content:space-between;font-size:.58rem;letter-spacing:.08em;color:#ffcc0088;margin-top:5px}
+.ap-score-row span:last-child{color:#fff;font-weight:bold}
+#ap-log{position:fixed;left:16px;bottom:200px;z-index:67;width:220px;display:none;background:linear-gradient(145deg,rgba(0,8,14,.92),rgba(0,5,10,.95));border:1px solid #00ffcc18;border-left:2px solid #00ffcc33;padding:10px 12px;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%);max-height:180px;overflow:hidden;pointer-events:none}
+#ap-score-popup{position:fixed;top:40%;left:50%;transform:translateX(-50%);z-index:70;pointer-events:none;text-align:center;opacity:0;transition:opacity .4s,transform .6s;font-family:'Orbitron',sans-serif;letter-spacing:.1em;background:rgba(0,0,0,.65);border:1px solid #ffcc0033;padding:10px 22px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#ap-approach-card{position:fixed;top:50%;right:230px;transform:translateY(-50%) translateX(20px);z-index:67;background:linear-gradient(145deg,rgba(20,10,0,.92),rgba(10,5,0,.95));border:1px solid #ffaa0033;border-right:2px solid #ffaa0066;padding:12px 16px;min-width:160px;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;font-family:'Share Tech Mono',monospace}
+#ap-surf-card{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:62;pointer-events:none;text-align:center;font-family:'Share Tech Mono',monospace;color:var(--c);background:rgba(0,0,0,.55);border:1px solid #00ffcc33;padding:8px 22px;letter-spacing:.12em;font-size:.72rem;display:none}
+#ap-surf-launch{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:62;font-family:'Orbitron',sans-serif;font-size:.75rem;font-weight:700;letter-spacing:.18em;padding:11px 28px;background:linear-gradient(135deg,#001a3a,#000d1e);border:1px solid #00ffcc55;color:var(--c);cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);display:none;transition:background .2s,box-shadow .2s}
+#ap-surf-launch:hover{background:linear-gradient(135deg,#003060,#001a3a);box-shadow:0 0 20px #00ffcc44}
+#ap-alert{position:fixed;inset:0;z-index:69;pointer-events:none;display:none;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:1.6rem;font-weight:900;letter-spacing:.22em;text-align:center}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="ap-loading">
+  <div id="ap-loading-title">ASTRO PLAYER</div>
+  <div id="ap-loading-sub">STANDALONE MISSION MODULE</div>
+  <div id="ap-load-bar-wrap"><div id="ap-load-bar"></div></div>
+  <div id="ap-load-label">LOADING THREE.JS...</div>
+</div>
+
+<canvas id="ap-canvas"></canvas>
+<canvas id="ap-visor"></canvas>
+
+<div id="ap-topbar">
+  <div id="ap-pilot">◈ PILOT: <span>ABID</span></div>
+  <div id="ap-mode-label">ORBITAL VIEW</div>
+  <div id="ap-coords">POS: <span id="ap-pos">0, 0, 0</span></div>
+</div>
+
+<div id="ap-vitals">
+  <div class="ap-vital-row"><span class="ap-vl">⚡ FUEL</span><div class="ap-bar"><div class="ap-bar-fill" id="ap-fuel-bar" style="width:100%;background:#00ffcc"></div></div><span class="ap-vv" id="ap-fuel-val">100%</span></div>
+  <div class="ap-vital-row"><span class="ap-vl">💨 O₂</span><div class="ap-bar"><div class="ap-bar-fill" id="ap-o2-bar" style="width:100%;background:#44aaff"></div></div><span class="ap-vv" id="ap-o2-val">100%</span></div>
+  <div class="ap-vital-row"><span class="ap-vl">🛡 SHIELD</span><div class="ap-bar"><div class="ap-bar-fill" id="ap-shield-bar" style="width:100%;background:#ff44aa"></div></div><span class="ap-vv" id="ap-shield-val">100%</span></div>
+  <div class="ap-vital-row"><span class="ap-vl">🌡 TEMP</span><div class="ap-bar"><div class="ap-bar-fill" id="ap-temp-bar" style="width:30%;background:#ffaa00"></div></div><span class="ap-vv" id="ap-temp-val">22°C</span></div>
+</div>
+
+<div id="ap-target">
+  <div id="ap-target-title">◈ TARGET LOCK</div>
+  <div id="ap-target-icon">🌌</div>
+  <div id="ap-target-name">SELECT A PLANET</div>
+  <div id="ap-target-type">CLICK ANY PLANET TO FLY</div>
+  <div id="ap-target-dist">DIST: — AU</div>
+  <div id="ap-target-stats"></div>
+</div>
+
+<div id="ap-reticle">
+  <div class="ap-ret-ring" id="ap-ret-outer"></div>
+  <div class="ap-ret-ring" id="ap-ret-inner"></div>
+  <div id="ap-ret-cross-h"></div>
+  <div id="ap-ret-cross-v"></div>
+  <div id="ap-ret-label">SCANNING</div>
+</div>
+
+<div id="ap-status">INITIALIZING...</div>
+
+<div id="ap-planet-bar">
+  <div id="ap-planet-bar-label">✦ DESTINATIONS</div>
+  <div id="ap-planet-btns"></div>
+</div>
+
+<div id="ap-score-panel">
+  <div class="ap-score-title">✦ MISSION SCORE</div>
+  <div class="ap-score-num" id="ap-score-val">0</div>
+  <div class="ap-score-row"><span>PLANETS</span><span id="ap-planets-visited">0/8</span></div>
+</div>
+
+<div id="ap-log">
+  <div style="font-family:Orbitron,sans-serif;font-size:.58rem;letter-spacing:.2em;color:#00ffcc66;margin-bottom:6px;border-bottom:1px solid #00ffcc18;padding-bottom:4px">◈ MISSION LOG</div>
+  <div id="ap-log-list"></div>
+</div>
+
+<div id="ap-approach-card"></div>
+<div id="ap-surf-card"></div>
+<button id="ap-surf-launch">🚀 LAUNCH BACK TO ORBIT</button>
+<div id="ap-score-popup"></div>
+<div id="ap-alert"></div>
+<button id="ap-cockpit-btn">🚀 COCKPIT VIEW</button>
+<button id="ap-exit">✕ EXIT</button>
+<button id="ap-back-btn" onclick="window.location.href='index.html'">← MAIN MENU</button>
+
+</body>
+</html>
+
+<script>
+// ── THREE.JS LOADER ────────────────────────────────────
+(function(){
+  var bar=document.getElementById('ap-load-bar');
+  var label=document.getElementById('ap-load-label');
+  var prog=0;
+  var iv=setInterval(function(){
+    prog=Math.min(prog+Math.random()*10,80);
+    if(bar) bar.style.width=prog+'%';
+  },100);
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  s.crossOrigin='anonymous';
+  s.onload=function(){
+    clearInterval(iv);
+    if(bar) bar.style.width='100%';
+    if(label) label.textContent='ENGINE READY — LAUNCHING...';
+    setTimeout(function(){
+      var ld=document.getElementById('ap-loading');
+      if(ld){ld.style.transition='opacity .5s';ld.style.opacity='0';setTimeout(function(){ld.style.display='none';},500);}
+      AP_INIT();
+    },400);
+  };
+  s.onerror=function(){if(label) label.textContent='LOAD ERROR — CHECK CONNECTION';};
+  document.head.appendChild(s);
+})();
+</script>
+
+<script>
+// ── SOLAR DATA (8 planets + Sun, no moons) ─────────────
+var SOLAR_DATA=[
+  {name:'Sun',    icon:'☀️',radius:7,  orbitR:0,  speed:0,      tilt:0,
+   colors:[0xFFF5A0,0xFFAA00,0xFF4400],emissive:0xFF6600,emissiveI:1.5,isSun:true,
+   type:'G-TYPE STAR',
+   stats:[{label:'Type',value:'G2V Yellow Dwarf'},{label:'Temp',value:'5,778 K'},
+          {label:'Age',value:'4.6 Billion Yrs'},{label:'Distance',value:'0 AU'}]},
+  {name:'Mercury',icon:'🪨',radius:0.9,orbitR:18, speed:0.0174, tilt:0.034,
+   colors:[0xAAAAAA,0x888888,0x666666],emissive:0x222222,emissiveI:0.05,
+   type:'TERRESTRIAL PLANET',
+   stats:[{label:'Diameter',value:'4,879 km'},{label:'Orbit',value:'88 Days'},
+          {label:'Distance',value:'0.39 AU'},{label:'Temp',value:'-180 to 430°C'}]},
+  {name:'Venus',  icon:'🌕',radius:1.4,orbitR:26, speed:0.0126, tilt:177.4,
+   colors:[0xFFDD88,0xCC9933,0xAA7722],emissive:0x8B6914,emissiveI:0.2,
+   type:'TERRESTRIAL PLANET',
+   stats:[{label:'Diameter',value:'12,104 km'},{label:'Orbit',value:'225 Days'},
+          {label:'Distance',value:'0.72 AU'},{label:'Temp',value:'465°C'}]},
+  {name:'Earth',  icon:'🌍',radius:1.5,orbitR:36, speed:0.01,   tilt:23.5,
+   colors:[0x1166AA,0x228833,0x0044AA],emissive:0x001133,emissiveI:0.08,
+   type:'TERRESTRIAL PLANET',
+   stats:[{label:'Diameter',value:'12,742 km'},{label:'Orbit',value:'365 Days'},
+          {label:'Distance',value:'1.00 AU'},{label:'Temp',value:'-88 to 58°C'}]},
+  {name:'Mars',   icon:'🔴',radius:1.1,orbitR:48, speed:0.0081, tilt:25.2,
+   colors:[0xCC3300,0xAA2200,0x882200],emissive:0x4a1000,emissiveI:0.08,
+   type:'TERRESTRIAL PLANET',
+   stats:[{label:'Diameter',value:'6,779 km'},{label:'Orbit',value:'687 Days'},
+          {label:'Distance',value:'1.52 AU'},{label:'Temp',value:'-125 to 20°C'}]},
+  {name:'Jupiter',icon:'🟠',radius:4.2,orbitR:70, speed:0.0044, tilt:3.1,
+   colors:[0xCC8833,0xAA6622,0xEEAA55],emissive:0x3a1a00,emissiveI:0.08,
+   type:'GAS GIANT',
+   stats:[{label:'Diameter',value:'139,820 km'},{label:'Orbit',value:'11.86 Yrs'},
+          {label:'Distance',value:'5.20 AU'},{label:'Winds',value:'620 km/h'}]},
+  {name:'Saturn', icon:'🪐',radius:3.6,orbitR:95, speed:0.00325,tilt:26.7,
+   colors:[0xEEDD99,0xCCBB66,0xAA9944],emissive:0x4a3a10,emissiveI:0.08,
+   ringColor:0xCCBB66,type:'GAS GIANT',
+   stats:[{label:'Diameter',value:'116,460 km'},{label:'Orbit',value:'29.46 Yrs'},
+          {label:'Distance',value:'9.58 AU'},{label:'Rings',value:'282,000 km span'}]},
+  {name:'Uranus', icon:'🔵',radius:2.4,orbitR:118,speed:0.00228,tilt:97.8,
+   colors:[0x55DDDD,0x33BBBB,0x119999],emissive:0x0a4444,emissiveI:0.15,
+   ringColor:0x55DDDD,type:'ICE GIANT',
+   stats:[{label:'Diameter',value:'50,724 km'},{label:'Orbit',value:'84 Yrs'},
+          {label:'Distance',value:'19.2 AU'},{label:'Tilt',value:'97.8°'}]},
+  {name:'Neptune',icon:'🌀',radius:2.2,orbitR:140,speed:0.00182,tilt:28.3,
+   colors:[0x2233CC,0x1122AA,0x334488],emissive:0x050a40,emissiveI:0.2,
+   type:'ICE GIANT',
+   stats:[{label:'Diameter',value:'49,244 km'},{label:'Orbit',value:'165 Yrs'},
+          {label:'Distance',value:'30.1 AU'},{label:'Winds',value:'2,100 km/h'}]},
+];
+
+// ── SURFACE CONFIG ─────────────────────────────────────
+var AP_SURFACE={
+  Mercury:{skyTop:'#0a0400',skyBot:'#2a1200',groundC:0x554433,rockC:0x887766,fogC:0x221100,fogD:0.016,sunC:0xffddaa,temp:'430°C / -180°C',grav:'3.7 m/s²',atm:'None'},
+  Venus:  {skyTop:'#2a0e00',skyBot:'#bb5500',groundC:0x996622,rockC:0xbb8833,fogC:0xaa4400,fogD:0.022,sunC:0xff8800,temp:'465°C',grav:'8.87 m/s²',atm:'96.5% CO₂'},
+  Earth:  {skyTop:'#001440',skyBot:'#1155bb',groundC:0x2d6622,rockC:0x557744,fogC:0x3377aa,fogD:0.010,sunC:0xffffff,temp:'-88 to 58°C',grav:'9.81 m/s²',atm:'78% N₂ 21% O₂'},
+  Mars:   {skyTop:'#2a0e00',skyBot:'#bb4411',groundC:0x882211,rockC:0xaa3322,fogC:0xaa4411,fogD:0.018,sunC:0xffcc88,temp:'-125 to 20°C',grav:'3.72 m/s²',atm:'95% CO₂'},
+  Jupiter:{skyTop:'#1a0a00',skyBot:'#bb7722',groundC:0xaa6622,rockC:0xcc9944,fogC:0xaa7722,fogD:0.026,sunC:0xffaa44,temp:'-108°C',grav:'24.79 m/s²',atm:'H₂ + He'},
+  Saturn: {skyTop:'#221800',skyBot:'#ccbb66',groundC:0xbbaa55,rockC:0xddcc77,fogC:0xbbaa55,fogD:0.018,sunC:0xffee88,temp:'-139°C',grav:'10.44 m/s²',atm:'H₂ + He'},
+  Uranus: {skyTop:'#002222',skyBot:'#22aaaa',groundC:0x119988,rockC:0x33bbaa,fogC:0x22aaaa,fogD:0.016,sunC:0x88ffee,temp:'-224°C',grav:'8.69 m/s²',atm:'H₂ He CH₄'},
+  Neptune:{skyTop:'#000820',skyBot:'#1122bb',groundC:0x112277,rockC:0x2233aa,fogC:0x1122bb,fogD:0.018,sunC:0x8899ff,temp:'-214°C',grav:'11.15 m/s²',atm:'H₂ He CH₄'},
+};
+
+// ── AP STATE ───────────────────────────────────────────
+var AP={
+  active:false,fuel:100,o2:100,shield:100,temp:22,
+  traveling:false,onSurface:false,
+  currentPlanet:null,spacecraft:null,
+  heading:0,moveSpeed:1.2,flySpeed:0.8,
+  flyMode:false,keys:{},scanAngle:0,vitalsTimer:0,
+  cockpitMode:false,thrusterFlame:0,
+  sScene:null,sRenderer:null,sCamera:null,
+  player:null,playerHeading:0,
+  cRenderer:null,cScene:null,cCamera:null,
+};
+
+var AP_LOG=[],AP_ASTEROIDS=[],AP_NEBULA=[],AP_HOLOGRAMS=[];
+var AP_SCORE={points:0,planetsVisited:new Set(),achievements:[]};
+var _particleObjs=[];
+var AP_shieldBubble=null,AP_shieldInner=null;
+var AP_engineRing=null,AP_engineRing2=null,AP_engineLight=null;
+var _visorRAF=null,_surfRAF=null,_cockpitRAF=null,_cpHudRAF=null;
+var _radarRAF=null,_gaugeRAF=null,_warpRAF=null,_minimapRAF=null;
+var _audioWaveRAF=null,_alertDiv=null,_approachTimer=0;
+
+// ── THREE.JS SCENE GLOBALS ─────────────────────────────
+var scene,camera,renderer,sunLight;
+var sceneObjects=[];
+var spherical={theta:0.6,phi:1.1,radius:280};
+var camLookTarget;
+var camAnim=null;
+var isDragging=false,prevMouse={x:0,y:0};
+var velocity={theta:0,phi:0};
+var DAMPING=0.88;
+var pivotList=[];  // stores {pivot, speed, angle} for orbit animation
+
+// ── INIT ───────────────────────────────────────────────
+function AP_INIT(){
+  var cv=document.getElementById('ap-canvas');
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x000005);
+  scene.fog=new THREE.FogExp2(0x000005,0.0005);
+
+  camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.01,100000);
+  camera.position.set(0,200,400);
+  camLookTarget=new THREE.Vector3(0,0,0);
+  camera.lookAt(camLookTarget);
+
+  scene.add(new THREE.AmbientLight(0x111133,1.5));
+  sunLight=new THREE.PointLight(0xFFEEAA,4.0,800);
+  sunLight.position.set(0,0,0);
+  sunLight.castShadow=true;
+  sunLight.shadow.mapSize.width=sunLight.shadow.mapSize.height=2048;
+  scene.add(sunLight);
+
+  window.addEventListener('resize',function(){
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+
+  apBuildOrbitalScene();
+  apMainLoop();
+
+  document.getElementById('ap-exit').onclick=function(){apExit();};
+  document.getElementById('ap-surf-launch').onclick=function(){apLaunchFromSurface();};
+  document.getElementById('ap-cockpit-btn').onclick=function(){apToggleCockpit();};
+}
+</script>
+
+<script>
+// ── GLOW SPRITE ────────────────────────────────────────
+function createGlow(color,scale,opacity){
+  opacity=opacity===undefined?1:opacity;
+  var cv=document.createElement('canvas');cv.width=cv.height=256;
+  var ctx=cv.getContext('2d');
+  var hex='#'+color.toString(16).padStart(6,'0');
+  var g=ctx.createRadialGradient(128,128,0,128,128,128);
+  g.addColorStop(0,hex+'ff');g.addColorStop(0.15,hex+'dd');
+  g.addColorStop(0.4,hex+'66');g.addColorStop(0.7,hex+'22');g.addColorStop(1,hex+'00');
+  ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(cv),transparent:true,
+    blending:THREE.AdditiveBlending,depthWrite:false,opacity:opacity
+  }));
+  s.scale.setScalar(scale);return s;
+}
+
+// ── PLANET TEXTURE ─────────────────────────────────────
+function makePlanetTexture(colors,size,type){
+  size=size||512;type=type||'rocky';
+  var cv=document.createElement('canvas');cv.width=cv.height=size;
+  var ctx=cv.getContext('2d');
+  var c0='#'+colors[0].toString(16).padStart(6,'0');
+  var c1='#'+colors[1].toString(16).padStart(6,'0');
+  var c2=colors[2]?'#'+colors[2].toString(16).padStart(6,'0'):c1;
+  var g=ctx.createLinearGradient(0,0,size,size);
+  g.addColorStop(0,c0);g.addColorStop(0.5,c1);g.addColorStop(1,c2);
+  ctx.fillStyle=g;ctx.fillRect(0,0,size,size);
+  var i,x,y,r;
+  if(type==='gas'){
+    for(i=0;i<700;i++){
+      x=Math.random()*size;y=Math.random()*size;r=Math.random()*3+1;
+      ctx.beginPath();ctx.ellipse(x,y,r*24,r*0.65,0,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,0,0,'+Math.random()*0.22+')';ctx.fill();
+    }
+  } else if(type==='rocky'){
+    for(i=0;i<2800;i++){
+      x=Math.random()*size;y=Math.random()*size;r=Math.random()*2+0.5;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,0,0,'+Math.random()*0.22+')';ctx.fill();
+    }
+  } else if(type==='sun'){
+    for(i=0;i<500;i++){
+      x=Math.random()*size;y=Math.random()*size;r=Math.random()*7+1;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,'+Math.floor(Math.random()*120)+',0,'+Math.random()*0.35+')';ctx.fill();
+    }
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
+// ── ORBIT RING ─────────────────────────────────────────
+function createOrbitRing(radius,opacity,color){
+  opacity=opacity||0.12;color=color||0x00ffcc;
+  var pts=[];
+  for(var i=0;i<=180;i++){
+    var a=(i/180)*Math.PI*2;
+    pts.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
+  }
+  return new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:color,transparent:true,opacity:opacity})
+  );
+}
+
+// ── PLANET RING (Saturn / Uranus) ──────────────────────
+function createPlanetRing(color){
+  var geo=new THREE.RingGeometry(1.45,2.6,128);
+  var rc=document.createElement('canvas');rc.width=512;rc.height=32;
+  var rctx=rc.getContext('2d');
+  var hex='#'+color.toString(16).padStart(6,'0');
+  var rg=rctx.createLinearGradient(0,0,512,0);
+  rg.addColorStop(0,'transparent');rg.addColorStop(0.1,hex+'99');
+  rg.addColorStop(0.3,hex+'cc');rg.addColorStop(0.5,hex+'55');
+  rg.addColorStop(0.7,hex+'bb');rg.addColorStop(0.9,hex+'44');
+  rg.addColorStop(1,'transparent');
+  rctx.fillStyle=rg;rctx.fillRect(0,0,512,32);
+  var ring=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide,
+    transparent:true,opacity:0.78,depthWrite:false
+  }));
+  ring.rotation.x=Math.PI/2;return ring;
+}
+
+// ── BACKGROUND STARS ───────────────────────────────────
+function buildBackgroundStars(){
+  var N=8000,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+  for(var i=0;i<N;i++){
+    var r=2000+Math.random()*8000;
+    var th=Math.random()*Math.PI*2;
+    var ph=Math.acos(2*Math.random()-1);
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th);
+    pos[i*3+1]=r*Math.sin(ph)*Math.sin(th);
+    pos[i*3+2]=r*Math.cos(ph);
+    var t=Math.random(),b=0.2+Math.random()*0.8;
+    if(t<0.2){col[i*3]=0.6*b;col[i*3+1]=0.8*b;col[i*3+2]=1.0*b;}
+    else if(t<0.5){col[i*3]=1.0*b;col[i*3+1]=0.95*b;col[i*3+2]=0.8*b;}
+    else{col[i*3]=1.0*b;col[i*3+1]=0.7*b;col[i*3+2]=0.5*b;}
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  var cloud=new THREE.Points(geo,new THREE.PointsMaterial({
+    size:1.0,transparent:true,opacity:0.8,sizeAttenuation:true,
+    vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false
+  }));
+  scene.add(cloud);sceneObjects.push(cloud);
+}
+
+// ── CLEAR SCENE ────────────────────────────────────────
+function clearScene(){
+  sceneObjects.forEach(function(obj){
+    scene.remove(obj);
+    if(obj.geometry) obj.geometry.dispose();
+    if(obj.material){
+      if(Array.isArray(obj.material)) obj.material.forEach(function(m){m.dispose();});
+      else obj.material.dispose();
+    }
+  });
+  sceneObjects=[];
+  pivotList=[];
+}
+
+// ── CAMERA: SPHERICAL → POSITION ──────────────────────
+function applySphericalToCamera(){
+  if(camAnim) return;
+  camera.position.set(
+    camLookTarget.x+spherical.radius*Math.sin(spherical.phi)*Math.sin(spherical.theta),
+    camLookTarget.y+spherical.radius*Math.cos(spherical.phi),
+    camLookTarget.z+spherical.radius*Math.sin(spherical.phi)*Math.cos(spherical.theta)
+  );
+  camera.lookAt(camLookTarget);
+}
+
+// ── CAMERA: ANIMATED FLY-TO ───────────────────────────
+function animateCameraTo(toPos,lookAt,frames,onComplete){
+  camAnim={
+    fromPos:camera.position.clone(),toPos:toPos.clone(),
+    fromLook:camLookTarget.clone(),lookAt:lookAt.clone(),
+    frame:0,frames:frames,onComplete:onComplete||null
+  };
+}
+
+function tickCamAnim(){
+  if(!camAnim) return;
+  camAnim.frame++;
+  var t=Math.min(camAnim.frame/camAnim.frames,1);
+  var e=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  camera.position.lerpVectors(camAnim.fromPos,camAnim.toPos,e);
+  camLookTarget.lerpVectors(camAnim.fromLook,camAnim.lookAt,e);
+  camera.lookAt(camLookTarget);
+  if(camAnim.frame>=camAnim.frames){
+    if(camAnim.onComplete) camAnim.onComplete();
+    camAnim=null;
+  }
+}
+
+// ── CAMERA: INERTIA ────────────────────────────────────
+function tickInertia(){
+  if(!isDragging&&!camAnim&&(Math.abs(velocity.theta)>0.00008||Math.abs(velocity.phi)>0.00008)){
+    velocity.theta*=DAMPING;velocity.phi*=DAMPING;
+    spherical.theta+=velocity.theta;
+    spherical.phi=Math.max(0.08,Math.min(Math.PI-0.08,spherical.phi+velocity.phi));
+    applySphericalToCamera();
+  }
+}
+
+// ── MOUSE DRAG ORBIT ───────────────────────────────────
+window.addEventListener('mousedown',function(e){
+  if(e.button===0){isDragging=true;prevMouse={x:e.clientX,y:e.clientY};velocity={theta:0,phi:0};}
+});
+window.addEventListener('mouseup',function(){isDragging=false;});
+window.addEventListener('mousemove',function(e){
+  if(!isDragging||camAnim) return;
+  var dx=e.clientX-prevMouse.x,dy=e.clientY-prevMouse.y;
+  velocity.theta=-dx*0.004;velocity.phi=-dy*0.004;
+  spherical.theta+=velocity.theta;
+  spherical.phi=Math.max(0.08,Math.min(Math.PI-0.08,spherical.phi+velocity.phi));
+  prevMouse={x:e.clientX,y:e.clientY};
+  applySphericalToCamera();
+});
+window.addEventListener('wheel',function(e){
+  if(camAnim) return;
+  spherical.radius=Math.max(15,Math.min(1500,spherical.radius+e.deltaY*0.1));
+  applySphericalToCamera();
+},{passive:true});
+
+// ── TOUCH ORBIT ────────────────────────────────────────
+var _lastTouch=null,_lastPinch=null;
+window.addEventListener('touchstart',function(e){
+  if(e.touches.length===1){_lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};isDragging=true;}
+  if(e.touches.length===2) _lastPinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+},{passive:true});
+window.addEventListener('touchmove',function(e){
+  if(e.touches.length===1&&_lastTouch&&!camAnim){
+    var dx=e.touches[0].clientX-_lastTouch.x,dy=e.touches[0].clientY-_lastTouch.y;
+    spherical.theta-=dx*0.005;
+    spherical.phi=Math.max(0.08,Math.min(Math.PI-0.08,spherical.phi-dy*0.005));
+    _lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};
+    applySphericalToCamera();
+  }
+  if(e.touches.length===2&&_lastPinch){
+    var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    spherical.radius=Math.max(15,Math.min(1500,spherical.radius-(d-_lastPinch)*0.5));
+    _lastPinch=d;applySphericalToCamera();
+  }
+},{passive:true});
+window.addEventListener('touchend',function(){isDragging=false;_lastTouch=null;_lastPinch=null;});
+
+// ── AUDIO ──────────────────────────────────────────────
+var _audioCtx=null;
+function getACtx(){
+  if(!_audioCtx) _audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(_audioCtx.state==='suspended') _audioCtx.resume();
+  return _audioCtx;
+}
+function playTone(f1,f2,type,dur,vol){
+  try{
+    var ctx=getACtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);osc.type=type;
+    osc.frequency.setValueAtTime(f1,ctx.currentTime);
+    if(f2) osc.frequency.exponentialRampToValueAtTime(f2,ctx.currentTime+dur);
+    gain.gain.setValueAtTime(vol,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+    osc.start(ctx.currentTime);osc.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+function playButtonSound(){playTone(220,110,'square',0.1,0.07);}
+function playWarpSound(){
+  playTone(80,800,'sawtooth',0.6,0.2);
+  setTimeout(function(){playTone(800,80,'sawtooth',0.4,0.15);},600);
+}
+
+// ── HUD HELPERS ────────────────────────────────────────
+function apSetStatus(msg){
+  var e=document.getElementById('ap-status');if(e) e.textContent=msg;
+}
+
+function apUpdateVitals(){
+  function set(id,bid,v){
+    var e=document.getElementById(id),b=document.getElementById(bid);
+    if(e) e.textContent=Math.round(v)+(id.indexOf('temp')>-1?'°C':'%');
+    if(b) b.style.width=Math.max(0,Math.min(100,v))+'%';
+  }
+  set('ap-fuel-val','ap-fuel-bar',AP.fuel);
+  set('ap-o2-val','ap-o2-bar',AP.o2);
+  set('ap-shield-val','ap-shield-bar',AP.shield);
+  var tp=Math.abs(AP.temp-(-224))/(465-(-224))*100;
+  var tb=document.getElementById('ap-temp-bar');if(tb) tb.style.width=Math.max(0,Math.min(100,tp))+'%';
+  var tv=document.getElementById('ap-temp-val');if(tv) tv.textContent=Math.round(AP.temp)+'°C';
+}
+
+function apUpdateTarget(data){
+  document.getElementById('ap-target-icon').textContent=data.icon||'🌍';
+  document.getElementById('ap-target-name').textContent=data.name.toUpperCase();
+  document.getElementById('ap-target-type').textContent=data.type||'';
+  var d=(data.stats||[]).filter(function(s){return s.label==='Distance';})[0];
+  document.getElementById('ap-target-dist').textContent='DIST: '+(d?d.value:'— AU');
+  document.getElementById('ap-target-stats').innerHTML=(data.stats||[]).slice(0,3)
+    .map(function(s){return '<div style="font-size:.55rem;opacity:.7">'+s.label+': '+s.value+'</div>';}).join('');
+  document.getElementById('ap-ret-label').textContent=data.name.toUpperCase();
+}
+
+// ── MISSION LOG ────────────────────────────────────────
+function apLog(msg){
+  var now=new Date();
+  var ts=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)+':'+('0'+now.getSeconds()).slice(-2);
+  AP_LOG.unshift({ts:ts,msg:msg});
+  if(AP_LOG.length>30) AP_LOG.pop();
+  var el=document.getElementById('ap-log-list');
+  if(!el) return;
+  el.innerHTML=AP_LOG.slice(0,12).map(function(e,i){
+    return '<div style="opacity:'+(1-i*0.07)+';border-bottom:1px solid #00ffcc08;padding:3px 0;display:flex;gap:8px;">'
+      +'<span style="color:#00ffcc44;flex-shrink:0;font-size:.55rem">'+e.ts+'</span>'
+      +'<span style="font-size:.6rem;color:'+(i===0?'#00ffcc':'#88ccaa')+';letter-spacing:.06em">'+e.msg+'</span>'
+      +'</div>';
+  }).join('');
+}
+
+// ── SCORE ──────────────────────────────────────────────
+function apAddScore(pts,reason){
+  AP_SCORE.points+=pts;
+  apLog('+'+pts+' pts — '+reason);
+  var el=document.getElementById('ap-score-val');if(el) el.textContent=AP_SCORE.points.toLocaleString();
+  var pv=document.getElementById('ap-planets-visited');if(pv) pv.textContent=AP_SCORE.planetsVisited.size+'/8';
+  apShowScorePopup('+'+pts,reason);
+}
+
+function apCheckAchievements(planetName){
+  if(!AP_SCORE.planetsVisited.has(planetName)){
+    AP_SCORE.planetsVisited.add(planetName);
+    apAddScore(500,'FIRST VISIT: '+planetName.toUpperCase());
+    if(AP_SCORE.planetsVisited.size===8){
+      apAddScore(5000,'ALL PLANETS EXPLORED!');
+      apAlert('ACHIEVEMENT: SOLAR EXPLORER!','#ffcc00');
+    }
+  } else {
+    apAddScore(100,'REVISIT: '+planetName.toUpperCase());
+  }
+}
+
+function apShowScorePopup(pts,reason){
+  var pop=document.getElementById('ap-score-popup');if(!pop) return;
+  pop.innerHTML='<div style="font-size:1.4rem;font-weight:900;color:#ffcc00;text-shadow:0 0 20px #ffcc00">'+pts+'</div>'
+    +'<div style="font-size:.6rem;color:#fff;opacity:.8;margin-top:2px">'+reason+'</div>';
+  pop.style.opacity='1';pop.style.transform='translateX(-50%) translateY(0)';
+  clearTimeout(pop._t);
+  pop._t=setTimeout(function(){pop.style.opacity='0';pop.style.transform='translateX(-50%) translateY(-30px)';},2200);
+}
+
+// ── ALERT FLASH ────────────────────────────────────────
+function apAlert(msg,color){
+  if(!_alertDiv){
+    _alertDiv=document.getElementById('ap-alert');
+  }
+  var c=color||'#ff4444';
+  _alertDiv.style.display='flex';
+  _alertDiv.style.color=c;
+  _alertDiv.style.textShadow='0 0 30px '+c+',0 0 60px '+c;
+  _alertDiv.style.background='radial-gradient(ellipse at center,'+c+'18 0%,transparent 70%)';
+  _alertDiv.innerHTML='<div style="border:2px solid '+c+'44;padding:18px 40px;background:rgba(0,0,0,.7);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)">'+msg+'</div>';
+  var flashes=0;
+  (function flash(){
+    flashes++;
+    _alertDiv.style.opacity=flashes%2===0?'0':'1';
+    if(flashes<6) setTimeout(flash,180);
+    else _alertDiv.style.display='none';
+  })();
+}
+
+console.log('[AP] Part 3 helpers loaded OK');
+</script>
+
+<script>
+// ── PART 4: BUILD ORBITAL SCENE ────────────────────────
+function apBuildOrbitalScene(){
+  clearScene();
+  buildBackgroundStars();
+  pivotList=[];
+  spherical={theta:0.6,phi:1.1,radius:280};
+  camLookTarget.set(0,0,0);
+  scene.fog=new THREE.FogExp2(0x000005,0.0005);
+  sunLight.intensity=4.0;
+  sunLight.position.set(0,0,0);
+
+  SOLAR_DATA.forEach(function(data){
+    if(data.isSun){
+      var sun=new THREE.Mesh(
+        new THREE.SphereGeometry(data.radius,48,48),
+        new THREE.MeshPhongMaterial({
+          map:makePlanetTexture(data.colors,512,'sun'),
+          emissive:new THREE.Color(data.emissive),
+          emissiveIntensity:data.emissiveI,shininess:0
+        })
+      );
+      sun.add(createGlow(0xFFAA00,data.radius*6,0.9));
+      sun.add(createGlow(0xFF4400,data.radius*9,0.4));
+      sun.add(createGlow(0xFFFF88,data.radius*3.5,0.6));
+      scene.add(sun);sceneObjects.push(sun);
+      return;
+    }
+    var pivot=new THREE.Object3D();
+    scene.add(pivot);sceneObjects.push(pivot);
+    var orbitRing=createOrbitRing(data.orbitR,0.12);
+    scene.add(orbitRing);sceneObjects.push(orbitRing);
+    var isGas=['Jupiter','Saturn','Uranus','Neptune'].indexOf(data.name)>-1;
+    var mesh=new THREE.Mesh(
+      new THREE.SphereGeometry(data.radius,48,48),
+      new THREE.MeshPhongMaterial({
+        map:makePlanetTexture(data.colors,512,isGas?'gas':'rocky'),
+        emissive:new THREE.Color(data.emissive),
+        emissiveIntensity:data.emissiveI,shininess:25
+      })
+    );
+    mesh.position.x=data.orbitR;
+    mesh.rotation.z=THREE.MathUtils.degToRad(data.tilt);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    if(data.ringColor){
+      var r=createPlanetRing(data.ringColor);
+      r.scale.setScalar(data.radius);mesh.add(r);
+    }
+    mesh.add(createGlow(data.colors[0],data.radius*3,0.35));
+    pivot.add(mesh);sceneObjects.push(mesh);
+    var angle=Math.random()*Math.PI*2;
+    pivot.rotation.y=angle;
+    pivot.userData.name=data.name;
+    pivotList.push({pivot:pivot,speed:data.speed,angle:angle,data:data,mesh:mesh});
+  });
+
+  // Spacecraft
+  AP.spacecraft=buildSpacecraft();
+  AP.spacecraft.position.set(50,5,0);
+  AP.spacecraft.scale.setScalar(2.5);
+  scene.add(AP.spacecraft);sceneObjects.push(AP.spacecraft);
+
+  AP.active=true;AP.fuel=100;AP.o2=100;AP.shield=100;AP.temp=22;
+  AP.traveling=false;AP.onSurface=false;AP.currentPlanet=null;
+  AP.flyMode=false;AP.heading=0;AP.cockpitMode=false;
+
+  // Show HUD elements
+  document.getElementById('ap-score-panel').style.display='block';
+  document.getElementById('ap-log').style.display='block';
+  document.getElementById('ap-cockpit-btn').style.display='block';
+  AP_SCORE.points=0;AP_SCORE.planetsVisited=new Set();
+  var sv=document.getElementById('ap-score-val');if(sv) sv.textContent='0';
+  var pv=document.getElementById('ap-planets-visited');if(pv) pv.textContent='0/8';
+
+  apBuildPlanetButtons();
+  apStartVisor();
+  apUpdateVitals();
+  apSetStatus('SELECT A PLANET TO FLY TO');
+  apLog('ORBITAL SCAN COMPLETE');
+  apLog('READY FOR DEPARTURE');
+  apInitControls();
+  applySphericalToCamera();
+}
+
+// ── SPACECRAFT MESH ────────────────────────────────────
+function buildSpacecraft(){
+  var g=new THREE.Group();
+  var body=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6,1.0,3.5,12),
+    new THREE.MeshPhongMaterial({color:0x8899aa,emissive:0x112233,shininess:120})
+  );
+  g.add(body);
+  var nose=new THREE.Mesh(
+    new THREE.ConeGeometry(0.6,1.8,12),
+    new THREE.MeshPhongMaterial({color:0xaabbcc,emissive:0x001122,shininess:150})
+  );
+  nose.position.y=2.65;g.add(nose);
+  [-1,1].forEach(function(s){
+    var w=new THREE.Mesh(
+      new THREE.BoxGeometry(3.5,0.12,1.2),
+      new THREE.MeshPhongMaterial({color:0x667788,emissive:0x001122,shininess:80})
+    );
+    w.position.set(s*2.0,-0.5,0);g.add(w);
+  });
+  var eng=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5,0.5,0.3,12),
+    new THREE.MeshPhongMaterial({color:0x00ffcc,emissive:0x00ffcc,emissiveIntensity:2.0})
+  );
+  eng.position.y=-2.0;eng.name='engine';g.add(eng);
+  g.add(createGlow(0x00ffcc,6,0.6));
+  return g;
+}
+
+// ── ASTRONAUT PLAYER MESH ──────────────────────────────
+function buildPlayer(){
+  var g=new THREE.Group();
+  var torso=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28,0.32,0.9,10),
+    new THREE.MeshPhongMaterial({color:0xddeeff,emissive:0x112233,shininess:80})
+  );
+  torso.position.y=0.85;g.add(torso);
+  var helm=new THREE.Mesh(
+    new THREE.SphereGeometry(0.34,14,10),
+    new THREE.MeshPhongMaterial({color:0x88ccff,emissive:0x002244,shininess:200,transparent:true,opacity:0.88})
+  );
+  helm.position.y=1.55;g.add(helm);
+  var pack=new THREE.Mesh(
+    new THREE.BoxGeometry(0.26,0.42,0.16),
+    new THREE.MeshPhongMaterial({color:0x8899aa,shininess:40})
+  );
+  pack.position.set(0,0.85,-0.36);g.add(pack);
+  [-0.16,0.16].forEach(function(x){
+    var leg=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11,0.10,0.7,8),
+      new THREE.MeshPhongMaterial({color:0xccddee,shininess:40})
+    );
+    leg.position.set(x,0.25,0);g.add(leg);
+    var boot=new THREE.Mesh(
+      new THREE.BoxGeometry(0.18,0.12,0.28),
+      new THREE.MeshPhongMaterial({color:0x445566,shininess:60})
+    );
+    boot.position.set(x,-0.08,0.04);g.add(boot);
+  });
+  [-0.42,0.42].forEach(function(x){
+    var arm=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09,0.09,0.6,8),
+      new THREE.MeshPhongMaterial({color:0xddeeff,shininess:60})
+    );
+    arm.rotation.z=x>0?-0.4:0.4;
+    arm.position.set(x,0.82,0);g.add(arm);
+  });
+  g.add(createGlow(0x00ffcc,1.0,0.25));
+  return g;
+}
+
+// ── PLANET BUTTONS ─────────────────────────────────────
+function apBuildPlanetButtons(){
+  var bar=document.getElementById('ap-planet-btns');
+  bar.innerHTML='';
+  SOLAR_DATA.filter(function(d){return !d.isSun;}).forEach(function(data){
+    var btn=document.createElement('button');
+    btn.className='ap-pbt';
+    btn.innerHTML=data.icon+'<br><span>'+data.name+'</span>';
+    btn.onclick=function(){playButtonSound();apFlyTo(data);};
+    bar.appendChild(btn);
+  });
+}
+
+// ── KEYBOARD CONTROLS ──────────────────────────────────
+function apInitControls(){
+  window.addEventListener('keydown',function(e){
+    AP.keys[e.code]=true;
+    if(e.code==='ShiftLeft'||e.code==='ShiftRight'){
+      AP.flyMode=!AP.flyMode;
+      apSetStatus(AP.flyMode?'FLY MODE — W/S: RISE/DESCEND':'WALK MODE — ARROW KEYS TO MOVE');
+      var ml=document.getElementById('ap-mode-label');
+      if(ml) ml.textContent=AP.flyMode?'FLY MODE':'ORBITAL VIEW';
+    }
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>-1) e.preventDefault();
+  });
+  window.addEventListener('keyup',function(e){AP.keys[e.code]=false;});
+}
+
+console.log('[AP] Part 4 orbital scene loaded OK');
+</script>
+
+<script>
+// ── PART 5: FLY-TO + WARP TUNNEL + LANDING ─────────────
+
+function apFlyTo(data){
+  if(AP.traveling||AP.onSurface) return;
+  if(AP.fuel<=0){apSetStatus('OUT OF FUEL — LAND TO REFUEL');return;}
+  AP.traveling=true;AP.currentPlanet=data;
+  playWarpSound();
+  apSetStatus('WARPING TO '+data.name.toUpperCase()+'...');
+  apUpdateTarget(data);
+  apShowWarpTunnel();
+  apLog('WARP INITIATED TO '+data.name.toUpperCase());
+
+  var targetPos=new THREE.Vector3(data.orbitR,0,0);
+  pivotList.forEach(function(p){
+    if(p.data.name===data.name){
+      p.mesh.getWorldPosition(targetPos);
+    }
+  });
+
+  var startPos=AP.spacecraft.position.clone();
+  var endPos=targetPos.clone().add(new THREE.Vector3(data.radius*3+8,data.radius*1.5,0));
+  var camEnd=endPos.clone().add(new THREE.Vector3(20,10,20));
+  var frame=0,frames=120;
+  var fuelCost=8+Math.random()*12;
+
+  (function flyStep(){
+    if(!AP.active) return;
+    frame++;
+    var t=Math.min(frame/frames,1);
+    var e=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    AP.spacecraft.position.lerpVectors(startPos,endPos,e);
+    AP.spacecraft.rotation.y+=0.04;
+    camera.position.lerp(camEnd,0.04);
+    camLookTarget.lerp(endPos,0.04);
+    camera.lookAt(camLookTarget);
+    AP.fuel=Math.max(0,AP.fuel-fuelCost/frames);
+    apUpdateVitals();
+    if(frame<frames){requestAnimationFrame(flyStep);}
+    else{
+      AP.traveling=false;
+      apSetStatus('ARRIVED AT '+data.name.toUpperCase()+' — LANDING...');
+      apLog('ARRIVED AT '+data.name.toUpperCase());
+      apAnimateLanding(data,function(){apBeginLanding(data);});
+    }
+  })();
+}
+
+// ── WARP TUNNEL ────────────────────────────────────────
+var _warpRAF=null;
+function apShowWarpTunnel(){
+  var cv=document.getElementById('ap-warp-canvas');
+  if(!cv){
+    cv=document.createElement('canvas');
+    cv.id='ap-warp-canvas';
+    cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:68;pointer-events:none;display:none;';
+    document.body.appendChild(cv);
+  }
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  cv.style.display='block';
+  var ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+  var frame=0,total=90;
+  var lines=[];
+  for(var i=0;i<180;i++){
+    lines.push({
+      a:Math.random()*Math.PI*2,
+      r:20+Math.random()*80,
+      spd:8+Math.random()*18,
+      col:'hsl('+(160+Math.random()*60)+',100%,'+(60+Math.random()*30)+'%)'
+    });
+  }
+  if(_warpRAF) cancelAnimationFrame(_warpRAF);
+  function draw(){
+    frame++;
+    var prog=frame/total;
+    ctx.fillStyle='rgba(0,0,5,'+(0.18+prog*0.25)+')';
+    ctx.fillRect(0,0,W,H);
+    lines.forEach(function(l){
+      var len=l.spd*(1+prog*6);
+      var r1=l.r+frame*l.spd*0.7;
+      var r2=r1+len;
+      var x1=cx+Math.cos(l.a)*r1,y1=cy+Math.sin(l.a)*r1;
+      var x2=cx+Math.cos(l.a)*r2,y2=cy+Math.sin(l.a)*r2;
+      ctx.strokeStyle=l.col;ctx.lineWidth=0.8+prog*1.5;
+      ctx.globalAlpha=0.6+prog*0.4;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    });
+    ctx.globalAlpha=1;
+    var grd=ctx.createRadialGradient(cx,cy,0,cx,cy,120+prog*200);
+    grd.addColorStop(0,'rgba(0,255,204,'+(0.15+prog*0.2)+')');
+    grd.addColorStop(0.4,'rgba(0,100,255,'+(0.08+prog*0.1)+')');
+    grd.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+    if(prog>0.3){
+      ctx.save();
+      ctx.font='bold '+Math.floor(18+prog*28)+'px Orbitron,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='rgba(0,255,204,'+(prog-0.3)*1.4+')';
+      ctx.shadowColor='#00ffcc';ctx.shadowBlur=30;
+      ctx.fillText('WARP DRIVE',cx,cy);
+      ctx.restore();
+    }
+    if(frame<total){_warpRAF=requestAnimationFrame(draw);}
+    else{
+      var fo=0;
+      (function fadeOut(){
+        fo+=0.08;
+        ctx.fillStyle='rgba(0,0,5,'+fo+')';
+        ctx.fillRect(0,0,W,H);
+        if(fo<1) requestAnimationFrame(fadeOut);
+        else cv.style.display='none';
+      })();
+    }
+  }
+  _warpRAF=requestAnimationFrame(draw);
+}
+
+// ── LANDING ANIMATION ──────────────────────────────────
+function apAnimateLanding(data,onDone){
+  apLog('ENTERING ATMOSPHERE: '+data.name.toUpperCase());
+  var cv=document.getElementById('ap-landing-canvas');
+  if(!cv){
+    cv=document.createElement('canvas');
+    cv.id='ap-landing-canvas';
+    cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none;display:none;';
+    document.body.appendChild(cv);
+  }
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  cv.style.display='block';
+  var ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height;
+  var cfg=AP_SURFACE[data.name]||AP_SURFACE.Mars;
+  var frame=0,total=80;
+  (function step(){
+    frame++;
+    var p=frame/total;
+    ctx.clearRect(0,0,W,H);
+    var atmGrd=ctx.createLinearGradient(0,0,0,H);
+    atmGrd.addColorStop(0,cfg.skyBot+Math.round(p*200).toString(16).padStart(2,'0'));
+    atmGrd.addColorStop(0.6,'rgba(0,0,0,0)');
+    ctx.fillStyle=atmGrd;ctx.fillRect(0,0,W,H);
+    if(p>0.2){
+      ctx.save();
+      for(var i=0;i<12;i++){
+        var lx=Math.random()*W;
+        ctx.strokeStyle='rgba(255,'+(100+Math.random()*100)+',0,'+(p-0.2)*0.4+')';
+        ctx.lineWidth=0.5+Math.random();
+        ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx+Math.random()*40-20,H*0.4);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.font='bold '+Math.floor(14+p*10)+'px Orbitron,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(255,255,255,'+Math.min(1,p*2)+')';
+    ctx.shadowColor=cfg.skyBot;ctx.shadowBlur=20;
+    ctx.fillText('ENTERING '+data.name.toUpperCase()+' ATMOSPHERE',W/2,H*0.3);
+    ctx.font=(Math.floor(10+p*4))+'px monospace';
+    ctx.fillStyle='rgba(0,255,204,'+p*0.8+')';
+    ctx.shadowBlur=0;
+    ctx.fillText('ALTITUDE: '+Math.round((1-p)*8000)+' km  |  VELOCITY: '+Math.round(p*28000)+' km/h',W/2,H*0.3+30);
+    ctx.restore();
+    if(p>0.7){ctx.fillStyle='rgba(0,0,0,'+(p-0.7)*3.3+')';ctx.fillRect(0,0,W,H);}
+    if(frame<total) requestAnimationFrame(step);
+    else{cv.style.display='none';if(onDone) onDone();}
+  })();
+}
+
+console.log('[AP] Part 5 fly-to + warp + landing loaded OK');
+</script>
+
+<script>
+// ── PART 6: SURFACE SCENE ──────────────────────────────
+
+function apTerrainY(x,z){
+  return Math.sin(x*0.08)*1.8+Math.cos(z*0.07)*1.4
+        +Math.sin(x*0.22+z*0.18)*0.7+Math.cos(x*0.35)*0.4;
+}
+
+function apBeginLanding(data){
+  AP.onSurface=true;AP.currentPlanet=data;
+  var refuelAmt=Math.min(100,AP.fuel+40)-AP.fuel;
+  AP.fuel=Math.min(100,AP.fuel+40);
+  AP.playerHeading=0;
+  apUpdateVitals();apUpdateTarget(data);
+  apLog('LANDED ON '+data.name.toUpperCase());
+  apLog('REFUELING... +'+Math.round(refuelAmt)+'%');
+  apCheckAchievements(data.name);
+  apAddScore(200,'SAFE LANDING: '+data.name.toUpperCase());
+
+  var cfg=AP_SURFACE[data.name]||AP_SURFACE.Mars;
+
+  var cv=document.getElementById('ap-surface-canvas');
+  if(!cv){
+    cv=document.createElement('canvas');
+    cv.id='ap-surface-canvas';
+    cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:60;display:none;';
+    document.body.appendChild(cv);
+  }
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  cv.style.display='block';
+
+  AP.sRenderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  AP.sRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  AP.sRenderer.setSize(window.innerWidth,window.innerHeight);
+  AP.sRenderer.shadowMap.enabled=true;
+  AP.sRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+  AP.sScene=new THREE.Scene();
+  AP.sScene.background=new THREE.Color(cfg.skyBot);
+  AP.sScene.fog=new THREE.FogExp2(new THREE.Color(cfg.fogC).getHex(),cfg.fogD);
+  AP.sCamera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,0.05,600);
+
+  AP.sScene.add(new THREE.AmbientLight(0x334455,1.4));
+  var dLight=new THREE.DirectionalLight(cfg.sunC,2.8);
+  dLight.position.set(80,120,60);dLight.castShadow=true;
+  dLight.shadow.mapSize.width=dLight.shadow.mapSize.height=1024;
+  dLight.shadow.camera.near=1;dLight.shadow.camera.far=400;
+  dLight.shadow.camera.left=dLight.shadow.camera.bottom=-150;
+  dLight.shadow.camera.right=dLight.shadow.camera.top=150;
+  AP.sScene.add(dLight);
+
+  // Sky dome
+  var skyCv=document.createElement('canvas');skyCv.width=4;skyCv.height=256;
+  var skyCtx=skyCv.getContext('2d');
+  var sg=skyCtx.createLinearGradient(0,0,0,256);
+  sg.addColorStop(0,cfg.skyTop);sg.addColorStop(1,cfg.skyBot);
+  skyCtx.fillStyle=sg;skyCtx.fillRect(0,0,4,256);
+  AP.sScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(400,24,14),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(skyCv),side:THREE.BackSide})
+  ));
+
+  // Terrain
+  var tGeo=new THREE.PlaneGeometry(300,300,80,80);
+  tGeo.rotateX(-Math.PI/2);
+  var tPos=tGeo.attributes.position;
+  for(var i=0;i<tPos.count;i++){
+    var tx=tPos.getX(i),tz=tPos.getZ(i);
+    tPos.setY(i,apTerrainY(tx,tz));
+  }
+  tPos.needsUpdate=true;tGeo.computeVertexNormals();
+
+  var tCv=document.createElement('canvas');tCv.width=tCv.height=512;
+  var tCtx=tCv.getContext('2d');
+  var groundCol=new THREE.Color(cfg.groundC),rockCol=new THREE.Color(cfg.rockC);
+  var tg=tCtx.createLinearGradient(0,0,512,512);
+  tg.addColorStop(0,'#'+groundCol.getHexString());
+  tg.addColorStop(0.5,'#'+rockCol.getHexString());
+  tg.addColorStop(1,'#'+groundCol.getHexString());
+  tCtx.fillStyle=tg;tCtx.fillRect(0,0,512,512);
+  for(var j=0;j<2500;j++){
+    tCtx.beginPath();
+    tCtx.arc(Math.random()*512,Math.random()*512,Math.random()*3+0.5,0,Math.PI*2);
+    tCtx.fillStyle='rgba(0,0,0,'+Math.random()*0.12+')';tCtx.fill();
+  }
+  var terrain=new THREE.Mesh(tGeo,new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(tCv),shininess:4}));
+  terrain.receiveShadow=true;AP.sScene.add(terrain);
+
+  // Rocks
+  var rockMat=new THREE.MeshPhongMaterial({color:new THREE.Color(cfg.rockC),shininess:3});
+  for(var k=0;k<55;k++){
+    var rx=(Math.random()-0.5)*260,rz=(Math.random()-0.5)*260;
+    var rs=0.3+Math.random()*2.2;
+    var rock=new THREE.Mesh(new THREE.IcosahedronGeometry(rs,0),rockMat);
+    rock.position.set(rx,apTerrainY(rx,rz)+rs*0.35,rz);
+    rock.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+    rock.castShadow=true;AP.sScene.add(rock);
+  }
+
+  // Player
+  AP.player=buildPlayer();
+  AP.player.position.set(0,apTerrainY(0,0)+1.0,0);
+  AP.sScene.add(AP.player);
+
+  // Surface overlay UI
+  var card=document.getElementById('ap-surf-card');
+  card.innerHTML='<div style="font-family:Orbitron,sans-serif;font-size:1.1rem;font-weight:900;color:#fff;text-shadow:0 0 12px #00ffcc;margin-bottom:4px">'+data.name.toUpperCase()+'</div>'
+    +'<div style="opacity:.7">🌡 '+cfg.temp+' &nbsp;|&nbsp; ⬇ '+cfg.grav+' &nbsp;|&nbsp; 💨 '+cfg.atm+'</div>';
+  card.style.display='block';
+  document.getElementById('ap-surf-launch').style.display='block';
+  document.getElementById('ap-cockpit-btn').style.display='none';
+
+  apSetStatus('SURFACE OF '+data.name.toUpperCase()+' — ARROW KEYS: WALK  SHIFT: FLY');
+  apStartMinimap();
+  apSurfaceLoop();
+}
+
+// ── SURFACE RENDER LOOP ────────────────────────────────
+var _surfRAF=null;
+function apSurfaceLoop(){
+  if(!AP.onSurface||!AP.sRenderer) return;
+  _surfRAF=requestAnimationFrame(apSurfaceLoop);
+  apTickPlayer();
+  var ph=AP.playerHeading;
+  var camDist=AP.flyMode?9:7;
+  var camH=AP.flyMode?5:3.2;
+  var desired=new THREE.Vector3(
+    AP.player.position.x-Math.sin(ph)*camDist,
+    AP.player.position.y+camH,
+    AP.player.position.z-Math.cos(ph)*camDist
+  );
+  AP.sCamera.position.lerp(desired,0.1);
+  AP.sCamera.lookAt(AP.player.position.x,AP.player.position.y+1.1,AP.player.position.z);
+  AP.sRenderer.render(AP.sScene,AP.sCamera);
+}
+
+// ── PLAYER TICK ────────────────────────────────────────
+function apTickPlayer(){
+  if(!AP.player) return;
+  var k=AP.keys,spd=AP.flyMode?0.26:0.17;
+  if(k['ArrowLeft'])  AP.playerHeading-=0.038;
+  if(k['ArrowRight']) AP.playerHeading+=0.038;
+  var fwd=k['ArrowUp'],bwd=k['ArrowDown'];
+  if(!AP.flyMode){
+    if(fwd||bwd){
+      var dir=fwd?1:-1;
+      AP.player.position.x+=Math.sin(AP.playerHeading)*spd*dir;
+      AP.player.position.z+=Math.cos(AP.playerHeading)*spd*dir;
+      AP.player.position.y+=Math.sin(Date.now()*0.014)*0.025;
+      AP.fuel=Math.max(0,AP.fuel-0.006);apUpdateVitals();
+    }
+    var gy=apTerrainY(AP.player.position.x,AP.player.position.z);
+    AP.player.position.y+=(gy+1.0-AP.player.position.y)*0.25;
+  } else {
+    if(fwd){AP.player.position.x+=Math.sin(AP.playerHeading)*spd;AP.player.position.z+=Math.cos(AP.playerHeading)*spd;}
+    if(bwd){AP.player.position.x-=Math.sin(AP.playerHeading)*spd;AP.player.position.z-=Math.cos(AP.playerHeading)*spd;}
+    if(k['KeyW']) AP.player.position.y+=0.18;
+    if(k['KeyS']) AP.player.position.y-=0.18;
+    var minY=apTerrainY(AP.player.position.x,AP.player.position.z)+1.0;
+    if(AP.player.position.y<minY) AP.player.position.y=minY;
+    AP.fuel=Math.max(0,AP.fuel-0.01);apUpdateVitals();
+  }
+  AP.player.position.x=Math.max(-140,Math.min(140,AP.player.position.x));
+  AP.player.position.z=Math.max(-140,Math.min(140,AP.player.position.z));
+  AP.player.rotation.y=AP.playerHeading+Math.PI;
+  var tilt=fwd?-0.10:bwd?0.10:0;
+  AP.player.rotation.x+=(tilt-AP.player.rotation.x)*0.18;
+  var el=document.getElementById('ap-pos');
+  if(el) el.textContent=AP.player.position.x.toFixed(0)+', '+AP.player.position.y.toFixed(0)+', '+AP.player.position.z.toFixed(0);
+}
+
+// ── SURFACE MINIMAP ────────────────────────────────────
+var _minimapRAF=null;
+function apStartMinimap(){
+  var cv=document.getElementById('ap-minimap-canvas');
+  if(!cv){
+    cv=document.createElement('canvas');cv.id='ap-minimap-canvas';
+    cv.width=cv.height=140;
+    cv.style.cssText='position:fixed;top:70px;right:16px;z-index:67;width:140px;height:140px;pointer-events:none;display:none;border-radius:4px;box-shadow:0 0 16px #00ffcc18,0 0 0 1px #00ffcc22;';
+    document.body.appendChild(cv);
+  }
+  cv.style.display='block';
+  var ctx=cv.getContext('2d');
+  if(_minimapRAF) cancelAnimationFrame(_minimapRAF);
+  function draw(){
+    if(!AP.onSurface||!AP.player){cv.style.display='none';return;}
+    _minimapRAF=requestAnimationFrame(draw);
+    ctx.clearRect(0,0,140,140);
+    ctx.fillStyle='rgba(0,8,14,.92)';ctx.fillRect(0,0,140,140);
+    ctx.strokeStyle='rgba(0,255,204,0.2)';ctx.lineWidth=1;ctx.strokeRect(0,0,140,140);
+    var scale=0.5;
+    var ox=70-AP.player.position.x*scale;
+    var oz=70-AP.player.position.z*scale;
+    ctx.beginPath();ctx.arc(70,70,5,0,Math.PI*2);
+    ctx.fillStyle='#00ffcc';ctx.fill();
+    ctx.shadowColor='#00ffcc';ctx.shadowBlur=8;
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.shadowBlur=0;
+    var ha=AP.playerHeading;
+    ctx.strokeStyle='#00ffcc';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(70,70);
+    ctx.lineTo(70+Math.sin(ha)*12,70+Math.cos(ha)*12);ctx.stroke();
+    ctx.fillStyle='rgba(0,255,204,0.4)';ctx.font='bold 6px Orbitron,sans-serif';
+    ctx.textAlign='center';ctx.fillText('SURFACE MAP',70,134);
+  }
+  _minimapRAF=requestAnimationFrame(draw);
+}
+
+// ── LAUNCH FROM SURFACE ────────────────────────────────
+function apLaunchFromSurface(){
+  if(_surfRAF){cancelAnimationFrame(_surfRAF);_surfRAF=null;}
+  if(AP.sRenderer){AP.sRenderer.dispose();AP.sRenderer=null;}
+  AP.sScene=null;AP.sCamera=null;AP.player=null;
+  var cv=document.getElementById('ap-surface-canvas');if(cv) cv.style.display='none';
+  document.getElementById('ap-surf-card').style.display='none';
+  document.getElementById('ap-surf-launch').style.display='none';
+  if(_minimapRAF){cancelAnimationFrame(_minimapRAF);_minimapRAF=null;}
+  var mm=document.getElementById('ap-minimap-canvas');if(mm) mm.style.display='none';
+  AP.onSurface=false;
+  playWarpSound();
+  apLog('LAUNCHED — RETURNING TO ORBIT');
+  apSetStatus('LAUNCHING TO ORBIT — SELECT NEXT DESTINATION');
+  document.getElementById('ap-cockpit-btn').style.display='block';
+  var orbitPos=AP.spacecraft.position.clone().add(new THREE.Vector3(30,20,30));
+  animateCameraTo(orbitPos,AP.spacecraft.position.clone(),80);
+}
+
+console.log('[AP] Part 6 surface scene loaded OK');
+</script>
+
+<script>
+// ── PART 7: VISOR + RADAR + GAUGE + ORBITAL CONTROLS + MAIN LOOP ──
+
+// ── VISOR CANVAS ──────────────────────────────────────
+var _visorRAF=null;
+function apStartVisor(){
+  var cv=document.getElementById('ap-visor');if(!cv) return;
+  var ctx=cv.getContext('2d');
+  function draw(){
+    if(!AP.active) return;
+    cv.width=window.innerWidth;cv.height=window.innerHeight;
+    var W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(0,255,204,0.03)';ctx.lineWidth=1;
+    for(var y=0;y<H;y+=4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.strokeStyle='rgba(0,255,204,0.7)';ctx.lineWidth=3;
+    [[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]].forEach(function(c){
+      ctx.beginPath();ctx.moveTo(c[0]+c[2]*60,c[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(c[0],c[1]+c[3]*60);ctx.stroke();
+    });
+    AP.scanAngle+=0.03;
+    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(AP.scanAngle);
+    ctx.strokeStyle='rgba(0,255,204,0.5)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,80,0,Math.PI*1.2);ctx.stroke();
+    ctx.strokeStyle='rgba(255,100,200,0.4)';
+    ctx.beginPath();ctx.arc(0,0,52,0,Math.PI*0.8);ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='rgba(0,255,204,0.28)';ctx.font='10px monospace';
+    var modeStr=AP.onSurface?'SURFACE':AP.flyMode?'FLY':'ORBITAL';
+    ['SYS: ONLINE','MODE: '+modeStr,'FUEL: '+Math.round(AP.fuel)+'%',
+     'O2: '+Math.round(AP.o2)+'%','SHIELD: '+Math.round(AP.shield)+'%',
+     'TEMP: '+Math.round(AP.temp)+'°C'
+    ].forEach(function(l,i){ctx.fillText(l,20,H-160+i*16);});
+    _visorRAF=requestAnimationFrame(draw);
+  }
+  if(_visorRAF) cancelAnimationFrame(_visorRAF);
+  _visorRAF=requestAnimationFrame(draw);
+}
+
+// ── RADAR ─────────────────────────────────────────────
+var _radarRAF=null,_radarAngle=0;
+function apStartRadar(){
+  var cv=document.getElementById('ap-radar-canvas');
+  if(!cv){
+    cv=document.createElement('canvas');cv.id='ap-radar-canvas';
+    cv.width=cv.height=160;
+    cv.style.cssText='position:fixed;bottom:20px;left:20px;z-index:67;width:160px;height:160px;pointer-events:none;border-radius:50%;display:none;';
+    document.body.appendChild(cv);
+  }
+  cv.style.display='block';
+  var ctx=cv.getContext('2d'),R=80,cx=80,cy=80;
+  if(_radarRAF) cancelAnimationFrame(_radarRAF);
+  function draw(){
+    if(!AP.active||AP.onSurface){cv.style.display='none';return;}
+    _radarRAF=requestAnimationFrame(draw);
+    ctx.clearRect(0,0,160,160);
+    var bg=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    bg.addColorStop(0,'rgba(0,30,20,.92)');bg.addColorStop(1,'rgba(0,8,5,.97)');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();
+    [0.33,0.66,1].forEach(function(f){
+      ctx.strokeStyle='rgba(0,255,204,'+(0.12+f*0.08)+')';ctx.lineWidth=0.8;
+      ctx.beginPath();ctx.arc(cx,cy,R*f,0,Math.PI*2);ctx.stroke();
+    });
+    _radarAngle+=0.04;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(_radarAngle);
+    var sg=ctx.createLinearGradient(0,0,R,0);
+    sg.addColorStop(0,'rgba(0,255,204,0.55)');sg.addColorStop(1,'rgba(0,255,204,0)');
+    ctx.fillStyle=sg;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,-0.45,0);ctx.closePath();ctx.fill();
+    ctx.restore();
+    var sc=AP.spacecraft?AP.spacecraft.position:new THREE.Vector3();
+    pivotList.forEach(function(p){
+      var wp=new THREE.Vector3();p.mesh.getWorldPosition(wp);
+      var dx=wp.x-sc.x,dz=wp.z-sc.z;
+      var scale=R*0.85/300;
+      var bx=cx+dx*scale,by=cy+dz*scale;
+      if(bx<4||bx>156||by<4||by>156) return;
+      ctx.beginPath();ctx.arc(bx,by,3,0,Math.PI*2);
+      ctx.fillStyle='#00ffcc';ctx.fill();
+      ctx.fillStyle='rgba(0,255,204,0.55)';ctx.font='6px monospace';
+      ctx.fillText(p.data.name.slice(0,3).toUpperCase(),bx+4,by-3);
+    });
+    ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    ctx.strokeStyle='rgba(0,255,204,0.35)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(cx,cy,R-1,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='rgba(0,255,204,0.4)';ctx.font='bold 7px Orbitron,sans-serif';
+    ctx.textAlign='center';ctx.fillText('RADAR',cx,cy+R-8);
+  }
+  _radarRAF=requestAnimationFrame(draw);
+}
+
+// ── SPEED GAUGE ────────────────────────────────────────
+var _gaugeRAF=null;
+function apStartGauge(){
+  var cv=document.getElementById('ap-gauge-canvas');
+  if(!cv){
+    cv=document.createElement('canvas');cv.id='ap-gauge-canvas';
+    cv.width=cv.height=130;
+    cv.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:67;width:130px;height:130px;pointer-events:none;display:none;';
+    document.body.appendChild(cv);
+  }
+  cv.style.display='block';
+  var ctx=cv.getContext('2d'),cx=65,cy=65,R=56,smoothSpd=0;
+  if(_gaugeRAF) cancelAnimationFrame(_gaugeRAF);
+  function draw(){
+    if(!AP.active||AP.onSurface){cv.style.display='none';return;}
+    _gaugeRAF=requestAnimationFrame(draw);
+    var moving=AP.keys['ArrowUp']||AP.keys['ArrowDown']||AP.keys['ArrowLeft']||AP.keys['ArrowRight'];
+    var target=AP.traveling?1.0:(moving?(AP.flyMode?0.65:0.38):0);
+    smoothSpd+=(target-smoothSpd)*0.06;
+    ctx.clearRect(0,0,130,130);
+    ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,10,18,.92)';ctx.fill();
+    ctx.strokeStyle='rgba(0,255,204,0.15)';ctx.lineWidth=1.5;ctx.stroke();
+    var startA=Math.PI*0.75,endA=Math.PI*2.25;
+    ctx.beginPath();ctx.arc(cx,cy,R-6,startA,endA);
+    ctx.strokeStyle='rgba(0,255,204,0.1)';ctx.lineWidth=8;ctx.lineCap='round';ctx.stroke();
+    var fillA=startA+(endA-startA)*smoothSpd;
+    var col=smoothSpd>0.8?'#ff4444':smoothSpd>0.5?'#ffaa00':'#00ffcc';
+    ctx.beginPath();ctx.arc(cx,cy,R-6,startA,fillA);
+    ctx.strokeStyle=col;ctx.lineWidth=8;ctx.lineCap='round';
+    ctx.shadowColor=col;ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+    var spd=Math.round(smoothSpd*100);
+    ctx.fillStyle='#fff';ctx.font='bold 22px Orbitron,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.shadowColor=col;ctx.shadowBlur=8;ctx.fillText(spd,cx,cy-4);ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(0,255,204,0.5)';ctx.font='7px monospace';ctx.fillText('VELOCITY',cx,cy+14);
+  }
+  _gaugeRAF=requestAnimationFrame(draw);
+}
+
+// ── ORBITAL SPACECRAFT CONTROLS ───────────────────────
+function apTickOrbitalControls(){
+  if(!AP.spacecraft||AP.traveling||AP.onSurface) return;
+  if(AP.fuel<=0) return;
+  var k=AP.keys;
+  var moving=k['ArrowUp']||k['ArrowDown']||k['ArrowLeft']||k['ArrowRight'];
+  if(!moving){AP.spacecraft.rotation.x*=0.85;AP.spacecraft.rotation.z*=0.85;return;}
+  var spd=AP.flyMode?AP.flySpeed:AP.moveSpeed;
+  if(!AP.flyMode){
+    if(k['ArrowLeft'])  AP.heading-=0.035;
+    if(k['ArrowRight']) AP.heading+=0.035;
+    if(k['ArrowUp']||k['ArrowDown']){
+      var dir=k['ArrowUp']?1:-1;
+      AP.spacecraft.position.x+=Math.sin(AP.heading)*spd*dir;
+      AP.spacecraft.position.z+=Math.cos(AP.heading)*spd*dir;
+      AP.spacecraft.rotation.x+=(dir*0.08-AP.spacecraft.rotation.x)*0.2;
+    } else {AP.spacecraft.rotation.x*=0.85;}
+    AP.spacecraft.rotation.y=AP.heading;
+    AP.spacecraft.rotation.z*=0.85;
+  } else {
+    if(k['ArrowUp'])   AP.spacecraft.position.y+=spd;
+    if(k['ArrowDown']) AP.spacecraft.position.y-=spd;
+    if(k['ArrowLeft']) AP.spacecraft.position.x-=spd;
+    if(k['ArrowRight'])AP.spacecraft.position.x+=spd;
+    AP.spacecraft.rotation.z+=((k['ArrowLeft']?0.35:k['ArrowRight']?-0.35:0)-AP.spacecraft.rotation.z)*0.15;
+    AP.spacecraft.rotation.x+=((k['ArrowUp']?-0.25:k['ArrowDown']?0.25:0)-AP.spacecraft.rotation.x)*0.15;
+  }
+  AP.fuel=Math.max(0,AP.fuel-0.04);apUpdateVitals();
+  var off=new THREE.Vector3(-Math.sin(AP.heading)*40,15,-Math.cos(AP.heading)*40);
+  camera.position.lerp(AP.spacecraft.position.clone().add(off),0.06);
+  camLookTarget.lerp(AP.spacecraft.position,0.08);
+  camera.lookAt(camLookTarget);
+}
+
+// ── VITALS DRIFT ──────────────────────────────────────
+function apTickVitals(){
+  AP.vitalsTimer++;
+  if(AP.vitalsTimer%90===0){
+    AP.o2=Math.max(60,Math.min(100,AP.o2+(Math.random()-0.5)*3));
+    AP.shield=Math.max(50,Math.min(100,AP.shield+(Math.random()-0.5)*2));
+    AP.temp=Math.max(-10,Math.min(80,AP.temp+(Math.random()-0.5)*4));
+    apUpdateVitals();
+  }
+}
+
+// ── MAIN RENDER LOOP ───────────────────────────────────
+function apMainLoop(){
+  requestAnimationFrame(apMainLoop);
+  var t=Date.now();
+  if(AP.active){
+    // Orbit planets
+    pivotList.forEach(function(p){
+      p.angle+=p.speed;
+      p.pivot.rotation.y=p.angle;
+      if(p.mesh) p.mesh.rotation.y+=0.004;
+    });
+    if(!AP.onSurface) apTickOrbitalControls();
+    apTickVitals();
+    // Idle bob
+    if(!AP.onSurface&&!AP.traveling&&AP.spacecraft){
+      var anyKey=AP.keys['ArrowUp']||AP.keys['ArrowDown']||AP.keys['ArrowLeft']||AP.keys['ArrowRight'];
+      if(!anyKey) AP.spacecraft.position.y+=(5-AP.spacecraft.position.y)*0.02+Math.sin(t*0.001)*0.05;
+    }
+    // Pos readout
+    if(!AP.onSurface&&AP.spacecraft){
+      var p=AP.spacecraft.position;
+      var el=document.getElementById('ap-pos');
+      if(el) el.textContent=p.x.toFixed(0)+', '+p.y.toFixed(0)+', '+p.z.toFixed(0);
+    }
+  }
+  tickCamAnim();
+  tickInertia();
+  renderer.render(scene,camera);
+}
+
+// ── EXIT ───────────────────────────────────────────────
+function apExit(){
+  AP.active=false;AP.traveling=false;AP.onSurface=false;AP.cockpitMode=false;
+  if(_visorRAF){cancelAnimationFrame(_visorRAF);_visorRAF=null;}
+  if(_surfRAF){cancelAnimationFrame(_surfRAF);_surfRAF=null;}
+  if(_radarRAF){cancelAnimationFrame(_radarRAF);_radarRAF=null;}
+  if(_gaugeRAF){cancelAnimationFrame(_gaugeRAF);_gaugeRAF=null;}
+  if(_warpRAF){cancelAnimationFrame(_warpRAF);_warpRAF=null;}
+  if(_minimapRAF){cancelAnimationFrame(_minimapRAF);_minimapRAF=null;}
+  if(AP.sRenderer){AP.sRenderer.dispose();AP.sRenderer=null;}
+  AP.sScene=null;AP.sCamera=null;AP.player=null;
+  ['ap-surface-canvas','ap-warp-canvas','ap-landing-canvas',
+   'ap-radar-canvas','ap-gauge-canvas','ap-minimap-canvas'].forEach(function(id){
+    var el=document.getElementById(id);if(el) el.style.display='none';
+  });
+  document.getElementById('ap-surf-card').style.display='none';
+  document.getElementById('ap-surf-launch').style.display='none';
+  document.getElementById('ap-score-panel').style.display='none';
+  document.getElementById('ap-log').style.display='none';
+  document.getElementById('ap-cockpit-btn').style.display='none';
+  AP.keys={};
+  window.location.href='index.html';
+}
+
+// ── COCKPIT TOGGLE (stub — full cockpit in Part 8) ─────
+function apToggleCockpit(){
+  AP.cockpitMode=!AP.cockpitMode;
+  var btn=document.getElementById('ap-cockpit-btn');
+  if(AP.cockpitMode){
+    apSetStatus('COCKPIT VIEW — ARROW KEYS: FLY');
+    if(btn){btn.textContent='🌌 ORBIT VIEW';btn.style.color='#ffaa00';}
+  } else {
+    apSetStatus('ORBITAL VIEW — SELECT A PLANET TO FLY TO');
+    if(btn){btn.textContent='🚀 COCKPIT VIEW';btn.style.color='#00ffcc';}
+  }
+}
+
+// ── START RADAR + GAUGE after scene builds ─────────────
+(function waitForInit(){
+  if(typeof THREE==='undefined'){setTimeout(waitForInit,100);return;}
+})();
+
+console.log('[AP] Part 7 main loop + controls loaded OK');
+</script>
+
+<script>
+// ── PART 8: ON-SCREEN GAMEPAD + STARTUP HOOKS ──────────
+
+function apBuildGamepad(){
+  var pad=document.getElementById('ap-gamepad');
+  if(pad){pad.style.display='flex';return;}
+  pad=document.createElement('div');
+  pad.id='ap-gamepad';
+  pad.style.cssText='position:fixed;bottom:20px;right:20px;z-index:67;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:auto;user-select:none;background:linear-gradient(145deg,rgba(2,13,26,.85),rgba(1,8,16,.85));border:1px solid #00ffcc1a;border-radius:10px;padding:10px;backdrop-filter:blur(10px);';
+
+  function makeBtn(label,code,style){
+    var b=document.createElement('button');
+    b.innerHTML=label;
+    b.style.cssText='width:46px;height:46px;border:none;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:all .12s;touch-action:none;background:linear-gradient(145deg,#0a1a2e,#050d18);border:1px solid #00ffcc33;color:#00ffcc;box-shadow:0 0 8px #00ffcc22;'+(style||'');
+    var press=function(e){
+      e.preventDefault();AP.keys[code]=true;
+      b.style.background='linear-gradient(145deg,#00ffcc22,#00ffcc11)';
+      b.style.boxShadow='0 0 16px #00ffcc66';
+    };
+    var release=function(e){
+      e.preventDefault();AP.keys[code]=false;
+      b.style.background='linear-gradient(145deg,#0a1a2e,#050d18)';
+      b.style.boxShadow='0 0 8px #00ffcc22';
+    };
+    b.addEventListener('mousedown',press);b.addEventListener('mouseup',release);b.addEventListener('mouseleave',release);
+    b.addEventListener('touchstart',press,{passive:false});b.addEventListener('touchend',release,{passive:false});
+    return b;
+  }
+
+  var dRow1=document.createElement('div');dRow1.style.cssText='display:flex;gap:4px;';
+  var dRow2=document.createElement('div');dRow2.style.cssText='display:flex;gap:4px;';
+  var dRow3=document.createElement('div');dRow3.style.cssText='display:flex;gap:4px;';
+  var spacer=function(){var s=document.createElement('div');s.style.cssText='width:46px;height:46px;';return s;};
+
+  var btnUp=makeBtn('▲','ArrowUp');
+  var btnLeft=makeBtn('◀','ArrowLeft');
+  var btnRight=makeBtn('▶','ArrowRight');
+  var btnDown=makeBtn('▼','ArrowDown');
+
+  var btnShift=makeBtn('✈','ShiftLeft','background:linear-gradient(145deg,#1a0a2e,#0d0518);border-color:#ff44aa33;color:#ff44aa;');
+  btnShift.addEventListener('mousedown',function(e){
+    e.preventDefault();AP.flyMode=!AP.flyMode;
+    apSetStatus(AP.flyMode?'FLY MODE':'WALK MODE');
+    var ml=document.getElementById('ap-mode-label');if(ml) ml.textContent=AP.flyMode?'FLY MODE':'ORBITAL VIEW';
+  });
+  btnShift.addEventListener('touchstart',function(e){
+    e.preventDefault();AP.flyMode=!AP.flyMode;
+    apSetStatus(AP.flyMode?'FLY MODE':'WALK MODE');
+  },{passive:false});
+
+  var btnRise=makeBtn('⬆','KeyW','background:linear-gradient(145deg,#001a0a,#000d05);border-color:#44ff8833;color:#44ff88;');
+  var btnDesc=makeBtn('⬇','KeyS','background:linear-gradient(145deg,#1a0000,#0d0000);border-color:#ff444433;color:#ff4444;');
+
+  dRow1.append(spacer(),btnUp,spacer());
+  dRow2.append(btnLeft,btnShift,btnRight);
+  dRow3.append(spacer(),btnDown,spacer());
+
+  var riseRow=document.createElement('div');riseRow.style.cssText='display:flex;gap:4px;margin-top:4px;';
+  riseRow.append(btnRise,spacer(),btnDesc);
+
+  var lbl=document.createElement('div');
+  lbl.style.cssText='font-size:.5rem;letter-spacing:.14em;color:#00ffcc44;text-align:center;margin-top:2px;font-family:"Share Tech Mono",monospace;';
+  lbl.textContent='✦ FLIGHT CONTROLS';
+
+  pad.append(dRow1,dRow2,dRow3,riseRow,lbl);
+  document.body.appendChild(pad);
+}
+
+// ── PATCH AP_INIT to start radar/gauge/gamepad ─────────
+var _origInit=AP_INIT;
+AP_INIT=function(){
+  _origInit();
+  // Start radar + gauge after scene is built
+  setTimeout(function(){
+    apStartRadar();
+    apStartGauge();
+    apBuildGamepad();
+    var pad=document.getElementById('ap-gamepad');
+    if(pad) pad.style.display='flex';
+  },200);
+};
+
+console.log('[AP] Part 8 gamepad + startup hooks loaded OK — FULLY COMPLETE');
+</script>
